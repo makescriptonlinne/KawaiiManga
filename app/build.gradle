@@ -14,6 +14,16 @@ android {
         versionName '1.0.42'
     }
 
+    signingConfigs {
+        debug {
+            def signingStore = System.getenv('KAWAIIMANGA_KEYSTORE')
+            storeFile signingStore ? file(signingStore) : file("${System.getProperty('user.home')}/.android/debug.keystore")
+            storePassword System.getenv('KAWAIIMANGA_KEYSTORE_PASSWORD') ?: 'android'
+            keyAlias System.getenv('KAWAIIMANGA_KEY_ALIAS') ?: 'androiddebugkey'
+            keyPassword System.getenv('KAWAIIMANGA_KEY_PASSWORD') ?: (System.getenv('KAWAIIMANGA_KEYSTORE_PASSWORD') ?: 'android')
+        }
+    }
+
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
@@ -29,6 +39,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
         }
