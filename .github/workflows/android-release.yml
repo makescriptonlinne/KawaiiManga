@@ -81,5 +81,12 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --title "KawaiiManga $RELEASE_TAG" --generate-notes --target "$GITHUB_SHA"
+            VERSION="${RELEASE_TAG#v}"
+            NOTES_FILE="$RUNNER_TEMP/kawaiimanga-release-notes.md"
+            awk -v version="$VERSION" '$0 ~ "^## " version "([[:space:]]|$)" {found=1; next} found && /^## / {exit} found {print}' CHANGELOG.md > "$NOTES_FILE"
+            if [ -s "$NOTES_FILE" ]; then
+              gh release create "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --title "KawaiiManga $RELEASE_TAG" --notes-file "$NOTES_FILE" --target "$GITHUB_SHA"
+            else
+              gh release create "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --title "KawaiiManga $RELEASE_TAG" --generate-notes --target "$GITHUB_SHA"
+            fi
           fi

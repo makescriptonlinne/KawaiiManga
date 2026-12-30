@@ -1,12 +1,13 @@
 import asyncio
 import json
+import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1] / 'app' / 'assets'
-PORT = 8898
+PORT = int(os.environ.get('KM_TEST_PORT', '8898'))
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -35,6 +36,7 @@ async def main():
       Object.defineProperty(window, 'API', { configurable:true, get(){return api;}, set(value){
         api=value;
         value.byId('mangadex').home=async()=>({hero:[],rows:[]});
+        value.byId('mangadex').browse=async()=>({items:[{src:'mangadex',id:'catalog-fixture',title:'Historia de prueba',cover:'',type:'Manhwa'}],hasMore:false});
         value.byId('mangadex').ping=async()=>{window.__healthPingCount=(window.__healthPingCount||0)+1;return true;};
         const provider=value.byId('mangapill');
         provider.home=async()=>({hero:[{src:'mangapill',id:'recommendation-candidate',title:'Recomendación local',cover:'',genres:['Action']}],rows:[]});
@@ -69,6 +71,14 @@ async def main():
         results['simpleUiStored'] = await page.evaluate("JSON.parse(localStorage.getItem('km_settings')).simpleUi")
         results['reduceMotionStored'] = await page.evaluate("JSON.parse(localStorage.getItem('km_settings')).reduceMotion")
         results['accessibilityClasses'] = await page.evaluate("({simple:document.body.classList.contains('simple-ui'), reduced:document.body.classList.contains('reduce-motion')})")
+        await page.goto(f'http://127.0.0.1:{PORT}/index.html#/catalog?src=mangadex', wait_until='load')
+        await page.wait_for_selector('.catalog-masthead')
+        await page.wait_for_selector('#catGrid .mcard')
+        results['catalogHeading'] = await page.locator('#catTitle').inner_text()
+        results['catalogStatus'] = await page.locator('#catStatus').inner_text()
+        await page.locator('[data-cat-layout="wide"]').click()
+        results['catalogWideLayout'] = await page.locator('#catGrid').evaluate("el => el.classList.contains('density-wide')")
+        results['catalogLayoutStored'] = await page.evaluate("JSON.parse(localStorage.getItem('km_settings')).catalogLayout")
         await page.goto(f'http://127.0.0.1:{PORT}/index.html#/read/mangapill/ux-fixture/ux-chapter', wait_until='load')
         await page.wait_for_selector('.r-page', timeout=10000)
         await page.wait_for_function("document.querySelector('.r-page')?.naturalWidth > 0", timeout=10000)
@@ -98,6 +108,9 @@ async def main():
     assert results['healthPingCount'] == 1 and 'Respuesta recibida' in results['providerHealth']
     assert results['simpleUiStored'] is True and results['reduceMotionStored'] is True
     assert results['accessibilityClasses'] == {'simple': True, 'reduced': True}
+    assert results['catalogHeading'] == 'Catálogo'
+    assert results['catalogWideLayout'] is True and results['catalogLayoutStored'] == 'wide'
+    assert 'Historia de prueba' not in results['catalogStatus'] and '1 títulos' in results['catalogStatus']
     assert results['jumpPageStatus'] == '2 / 2'
     assert 'omitida' in results['failedPageSkip']
     assert results['recommendationLinks'] == ['#/manga/mangapill/recommendation-candidate']

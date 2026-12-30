@@ -26,7 +26,7 @@ function loadManager(digest) {
     addEventListener(type, listener) { if (type === 'click') clickHandler = listener; listeners['document:' + type] = listener; }
   };
   const release = {
-    tag_name: 'v1.0.42', body: 'Lector offline más ágil y búsqueda mejorada.', draft: false, prerelease: false,
+    tag_name: 'v1.0.42', body: '## 1.0.42 — Lectura más ágil\n\n- Lector offline más ágil y búsqueda mejorada.\n- Catálogo con filtros claros.\n\n**Full Changelog**: https://github.com/makescriptonlinne/KawaiiManga/compare/v1.0.41...v1.0.42', draft: false, prerelease: false,
     assets: [{ name: 'KawaiiManga-v1.0.42.apk', browser_download_url: 'https://github.com/makescriptonlinne/KawaiiManga/releases/download/v1.0.42/KawaiiManga-v1.0.42.apk', digest: 'sha256:' + digest }]
   };
   const window = {
@@ -53,6 +53,8 @@ test('la actualización obligatoria ocupa toda la app y muestra notas, sin insta
   assert.equal(app.classes.has('update-required'), true);
   assert.match(app.elements['#updateVersion'].textContent, /1\.0\.42/);
   assert.match(app.elements['#updateNotes'].textContent, /Lector offline/);
+  assert.match(app.elements['#updateNotes'].textContent, /Catálogo con filtros claros/);
+  assert.doesNotMatch(app.elements['#updateNotes'].textContent, /Full Changelog|github\.com|\*\*/);
   assert.match(app.elements['#updateInstall'].textContent, /Actualizar para continuar/);
   assert.equal(app.calls.length, 0, 'Consultar la release nunca inicia descarga ni instalación');
 

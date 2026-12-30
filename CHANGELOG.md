@@ -1,5 +1,13 @@
 # KawaiiManga — cambios
 
+## 1.0.45 — Catálogo renovado y novedades claras
+
+- La pantalla de actualización convierte las notas en una lista limpia: ya no muestra Markdown crudo ni el enlace técnico «Full Changelog».
+- El catálogo estrena una cabecera editorial, filtros con estados accesibles, estado de carga/resultados y tarjetas con jerarquía visual más clara.
+- Puedes elegir entre portadas compactas de tres columnas o portadas grandes de dos columnas; la elección se guarda y se puede cambiar también en Ajustes.
+- El diálogo de actualización permite recorrer todo el contenido con un solo desplazamiento, enfoca su título y limita el tabulado al propio diálogo.
+- Las animaciones de tarjetas son sutiles y respetan el ajuste de movimiento reducido. Se mantienen las fuentes, filtros, paginación y navegación existentes.
+
 ## 1.0.44 — Renovación visual
 
 - Nueva identidad editorial cálida y tres ambientes persistentes: Lectura clara, Noche tinta y Ciruela.

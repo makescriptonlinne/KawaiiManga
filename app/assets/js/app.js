@@ -52,7 +52,7 @@
     API.store.set('km_reader_metrics', data);
   }
 
-  const DEFAULTS = { source: 'mangadex', mode: 'vertical', saver: false, accent: 'pink', theme: 'paper', homeMascots: true, homeMotion: true, adult: false, mangadexChapterLang: 'es', showManga: true, showAnime: true, animePlayer: 'exo', animeBlockAds: true, animeLite: false, readerDiagnostics: false, readerBrightness: 100, readerPageWidth: 100, simpleUi: false, reduceMotion: false };
+  const DEFAULTS = { source: 'mangadex', mode: 'vertical', saver: false, accent: 'pink', theme: 'paper', homeMascots: true, homeMotion: true, catalogLayout: 'standard', adult: false, mangadexChapterLang: 'es', showManga: true, showAnime: true, animePlayer: 'exo', animeBlockAds: true, animeLite: false, readerDiagnostics: false, readerBrightness: 100, readerPageWidth: 100, simpleUi: false, reduceMotion: false };
   const S = {
     settings: Object.assign({}, DEFAULTS, API.store.get('km_settings', {})),
     stack: [],
@@ -89,7 +89,7 @@
   const ownMeta = () => API.store.get('km_manga_meta', {});
   const LIB_SCHEMA = 1;
   function exportLibrary() {
-    const allow=['source','mode','saver','accent','adult','mangadexChapterLang','showManga','showAnime','animePlayer','animeBlockAds','animeLite','readerGestures','readerDiagnostics','readerBrightness','readerPageWidth','simpleUi','reduceMotion','theme','homeMascots','homeMotion'], preferences={};
+    const allow=['source','mode','saver','accent','adult','mangadexChapterLang','showManga','showAnime','animePlayer','animeBlockAds','animeLite','readerGestures','readerDiagnostics','readerBrightness','readerPageWidth','simpleUi','reduceMotion','theme','homeMascots','homeMotion','catalogLayout'], preferences={};
     allow.forEach(k=>{if(Object.prototype.hasOwnProperty.call(S.settings,k))preferences[k]=S.settings[k];});
     return JSON.stringify({format:'kawaiimanga-library',version:LIB_SCHEMA,exportedAt:new Date().toISOString(),library:API.store.get('km_library',[]),progress:API.store.get('km_progress',{}),read:API.store.get('km_read',{}),mangaMeta:ownMeta(),history:{recent:API.store.get('km_recent',[]),savedSearches:API.store.get('km_saved_searches',[])},preferences},null,2);
   }
@@ -103,6 +103,7 @@
     if (p && typeof p.saver === 'boolean') out.saver = p.saver;
     if (p && ['pink', 'violet', 'cyan', 'sunset', 'peach', 'mint'].includes(p.accent)) out.accent = p.accent;
     if (p && ['paper', 'night', 'plum'].includes(p.theme)) out.theme = p.theme;
+    if (p && ['standard', 'wide'].includes(p.catalogLayout)) out.catalogLayout = p.catalogLayout;
     if (p && typeof p.homeMascots === 'boolean') out.homeMascots = p.homeMascots;
     if (p && typeof p.homeMotion === 'boolean') out.homeMotion = p.homeMotion;
     if (p && typeof p.mangadexChapterLang === 'string' && /^[a-z]{2}(-[A-Za-z0-9]+)?$/.test(p.mangadexChapterLang)) out.mangadexChapterLang = p.mangadexChapterLang;
@@ -579,22 +580,30 @@
     const types = caps ? (Array.isArray(caps.types) ? caps.types : []) : ['todos','manga','manhwa','manhua'];
     if (provider.adult) { types.length = 0; }
 
-    view.innerHTML = '<div class="page-title" id="catTitle">' + (st.shelfIndex >= 0 ? esc(st.shelfTitle || 'Categoría destacada') : 'Catálogo') + '</div>' +
-      '<p class="page-sub" id="catSub">' + esc(provider.name) + ' · ' + esc(provider.tag) + (st.shelfIndex >= 0 ? ' · <a href="#/catalog?src=' + enc(src) + '">Ver todo el catálogo</a>' : '') + '</p>' +
+    view.innerHTML = '<section class="catalog-masthead"><div class="catalog-masthead-copy"><span class="catalog-eyebrow"><i></i>DESCUBRE A TU RITMO</span><h1 class="page-title" id="catTitle">' + (st.shelfIndex >= 0 ? esc(st.shelfTitle || 'Selección') : 'Catálogo') + '</h1><p class="page-sub">Historias nuevas para tu próxima lectura</p></div><span class="catalog-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0113 7v13a2.5 2.5 0 00-2.5-2.5H5zM19 4.5h-3.5A2.5 2.5 0 0013 7v13a2.5 2.5 0 012.5-2.5H19z"/></svg></span></section>' +
+      '<p class="catalog-context" id="catSub">' + esc(provider.name) + ' · ' + esc(provider.tag) + (st.shelfIndex >= 0 ? ' · <a href="#/catalog?src=' + enc(src) + '">Explorar todo el catálogo</a>' : '') + '</p>' +
       sourcesBar(src) + homeCategoriesHTML(S.home.get(src), src) +
-      (st.shelfIndex < 0 && types.length ? '<div class="chips" id="typeChips">' +
-      types.map((t) => '<button class="chip' + (t === st.type ? ' active' : '') + '" data-type="' + t + '">' +
+      (st.shelfIndex < 0 && types.length ? '<div class="catalog-filter-label">Tipo de historia</div><div class="chips" id="typeChips" role="group" aria-label="Filtrar por tipo">' +
+      types.map((t) => '<button class="chip' + (t === st.type ? ' active' : '') + '" data-type="' + t + '" aria-pressed="' + (t === st.type) + '">' +
         (t === 'todos' ? 'Todos' : t.charAt(0).toUpperCase() + t.slice(1)) + '</button>').join('') + '</div>' : '') +
-      (st.shelfIndex < 0 && (orders.length || (provider.capabilities ? !!(provider.capabilities.genreIndex || provider.capabilities.tagIndex) : typeof provider.genres === 'function')) ? '<div class="chips" id="orderChips">' +
+      (st.shelfIndex < 0 && (orders.length || (provider.capabilities ? !!(provider.capabilities.genreIndex || provider.capabilities.tagIndex) : typeof provider.genres === 'function')) ? '<div class="catalog-filter-label">Orden y filtros</div><div class="chips" id="orderChips" role="group" aria-label="Ordenar o filtrar resultados">' +
       orders.map((k) => [k, ({ popular:'Populares', popularity:'Populares', latest:'Recientes', rating:'Mejor valorados' })[k] || k]).map(([k, l]) =>
-        '<button class="chip' + (k === st.order ? ' active' : '') + '" data-order="' + k + '">' + l + '</button>').join('') +
+        '<button class="chip' + (k === st.order ? ' active' : '') + '" data-order="' + k + '" aria-pressed="' + (k === st.order) + '">' + l + '</button>').join('') +
       (provider.capabilities ? ((provider.capabilities.genreIndex || provider.capabilities.tagIndex) ? '<button class="chip ghost" data-genre-pick="1">Géneros +</button>' : '') : (typeof provider.genres === 'function' ? '<button class="chip ghost" data-genre-pick="1">Géneros +</button>' : '')) +
       '</div>' : '') +
-      '<div id="catGrid">' + gridSkeletons(9) + '</div>' +
+      '<div class="catalog-result-line"><span class="catalog-result-count" id="catStatus" role="status" aria-live="polite">Preparando títulos de ' + esc(provider.name) + '…</span><div class="catalog-layout" role="group" aria-label="Tamaño de portadas"><button type="button" data-cat-layout="standard" aria-pressed="' + (S.settings.catalogLayout !== 'wide') + '" aria-label="Tres columnas, portadas compactas"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="7" rx="1"/><rect x="9.5" y="4" width="5" height="7" rx="1"/><rect x="16" y="4" width="5" height="7" rx="1"/><rect x="3" y="13" width="5" height="7" rx="1"/><rect x="9.5" y="13" width="5" height="7" rx="1"/><rect x="16" y="13" width="5" height="7" rx="1"/></svg><span>Compactas</span></button><button type="button" data-cat-layout="wide" aria-pressed="' + (S.settings.catalogLayout === 'wide') + '" aria-label="Dos columnas, portadas grandes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg><span>Amplias</span></button></div></div>' +
+      '<div id="catGrid" class="catalog-grid-wrap' + (S.settings.catalogLayout === 'wide' ? ' density-wide' : '') + '">' + gridSkeletons(9) + '</div>' +
       '<div id="catMore" style="text-align:center;padding:18px 0 6px"></div>';
 
     const grid = $('#catGrid');
     const more = $('#catMore');
+
+    $$('[data-cat-layout]').forEach((button) => button.onclick = () => {
+      S.settings.catalogLayout = button.dataset.catLayout === 'wide' ? 'wide' : 'standard';
+      saveSettings();
+      grid.classList.toggle('density-wide', S.settings.catalogLayout === 'wide');
+      $$('[data-cat-layout]').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.catLayout === S.settings.catalogLayout)));
+    });
 
     function rememberCatalogState() {
       S.catalogStates.set(routeKey, { src, type: st.type, genre: st.genre, order: st.order, shelfIndex: st.shelfIndex, shelfTitle: st.shelfTitle, page: st.page, items: st.items.slice(), hasMore: st.hasMore });
@@ -604,7 +613,7 @@
       if (st.busy && !reset) return;
       const requestId = ++st.requestId;
       st.busy = true;
-      if (reset) { st.page = 0; st.items = []; st.hasMore = true; grid.innerHTML = gridSkeletons(9); more.innerHTML = ''; }
+      if (reset) { st.page = 0; st.items = []; st.hasMore = true; grid.innerHTML = gridSkeletons(9); more.innerHTML = ''; const status = $('#catStatus'); if (status) status.textContent = 'Buscando en ' + provider.name + '…'; }
       else {
         const button = $('#loadMore');
         if (button) { button.disabled = true; button.innerHTML = '<span class="spin"></span> Cargando…'; }
@@ -642,7 +651,7 @@
           more.innerHTML = '<button class="chip" id="loadMore">Reintentar carga</button><p class="search-partial">La página nueva no respondió; tus títulos cargados siguen disponibles.</p>';
           const retry = $('#loadMore');
           if (retry) retry.onclick = loadNextPage;
-        } else grid.innerHTML = errHTML('No se pudo cargar el catálogo. ' + (e.message || ''), true);
+        } else { grid.innerHTML = errHTML('No se pudo cargar el catálogo. ' + (e.message || ''), true); const status = $('#catStatus'); if (status) status.textContent = 'No se pudo cargar la selección'; }
       } finally { if (requestId === st.requestId) st.busy = false; }
     }
 
@@ -656,6 +665,7 @@
       if (!st.items.length) {
         grid.innerHTML = emptyHTML('Sin resultados', 'Prueba con otro género o tipo');
         more.innerHTML = '';
+        const status = $('#catStatus'); if (status) status.textContent = 'Sin títulos para estos filtros';
         rememberCatalogState();
         return;
       }
@@ -668,6 +678,7 @@
         cardGrid.innerHTML = st.items.map(cardHTML).join('');
       }
       cardGrid.dataset.rendered = String(st.items.length);
+      const status = $('#catStatus'); if (status) status.textContent = st.items.length + (st.hasMore ? '+ títulos cargados' : ' títulos') + ' · ' + provider.name;
       more.innerHTML = st.hasMore ? '<button class="chip" id="loadMore">Cargar más</button>' : '<span style="font-size:11px;color:var(--muted)">Fin de los resultados</span>';
       const b = $('#loadMore');
       if (b) b.onclick = loadNextPage;
@@ -678,7 +689,7 @@
       const b = e.target.closest('[data-type]');
       if (!b) return;
       st.type = b.dataset.type;
-      $$('#typeChips .chip').forEach((c) => c.classList.toggle('active', c === b));
+      $$('#typeChips .chip').forEach((c) => { c.classList.toggle('active', c === b); c.setAttribute('aria-pressed', String(c === b)); });
       load(true);
     });
     if ($('#orderChips')) $('#orderChips').addEventListener('click', (e) => {
@@ -687,7 +698,7 @@
       const b = e.target.closest('[data-order]');
       if (!b) return;
       st.order = b.dataset.order;
-      $$('#orderChips .chip[data-order]').forEach((c) => c.classList.toggle('active', c === b));
+      $$('#orderChips .chip[data-order]').forEach((c) => { c.classList.toggle('active', c === b); c.setAttribute('aria-pressed', String(c === b)); });
       load(true);
     });
     grid.addEventListener('click', (e) => {
@@ -1754,6 +1765,7 @@
     const accents = [['pink', '#d98da7'], ['violet', '#9278b7'], ['cyan', '#5d9b98'], ['sunset', '#c9825f'], ['peach', '#d79573'], ['mint', '#78a995']];
     view.innerHTML = '<div class="page-title">Ajustes</div><p class="page-sub">Personaliza tu experiencia</p>' +
       '<div class="sec-head"><h2><span class="dot"></span>Tu estilo</h2></div><div class="set-group appearance-group"><div class="set-item"><div class="tx"><b>Ambiente de color</b><span>Elige cómo se siente la app</span></div></div><div class="theme-choices"><button class="theme-choice' + (s.theme === 'paper' ? ' active' : '') + '" data-theme-choice="paper"><i class="theme-swatch paper-swatch"></i><span>Lectura clara</span></button><button class="theme-choice' + (s.theme === 'night' ? ' active' : '') + '" data-theme-choice="night"><i class="theme-swatch night-swatch"></i><span>Noche tinta</span></button><button class="theme-choice' + (s.theme === 'plum' ? ' active' : '') + '" data-theme-choice="plum"><i class="theme-swatch plum-swatch"></i><span>Ciruela</span></button></div><div class="set-item"><div class="tx"><b>Megumin y Miku en Inicio</b><span>Compañeras ilustradas; puedes ocultarlas cuando quieras</span></div><button class="switch' + (s.homeMascots !== false ? ' on' : '') + '" id="homeMascotsSw" role="switch" aria-checked="' + (s.homeMascots !== false) + '" aria-label="Mostrar personajes en Inicio"></button></div><div class="set-item"><div class="tx"><b>Movimiento ambiental</b><span>Pequeñas animaciones decorativas, sin afectar la lectura</span></div><button class="switch' + (s.homeMotion !== false && s.reduceMotion !== true ? ' on' : '') + '" id="homeMotionSw" role="switch" aria-checked="' + (s.homeMotion !== false && s.reduceMotion !== true) + '" aria-label="Activar movimiento ambiental"></button></div></div>' +
+      '<div class="sec-head"><h2><span class="dot"></span>Catálogo</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Tamaño de las portadas</b><span>Elige más títulos a la vista o portadas grandes</span></div></div><div class="catalog-layout setting-catalog-layout" role="group" aria-label="Tamaño de las portadas"><button type="button" data-cat-layout="standard" aria-pressed="' + (s.catalogLayout !== 'wide') + '">3 columnas · compactas</button><button type="button" data-cat-layout="wide" aria-pressed="' + (s.catalogLayout === 'wide') + '">2 columnas · amplias</button></div></div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Fuente por defecto</h2></div>' +
       '<div class="sources" style="margin-bottom:4px">' + regularSources.map((x) =>
         '<button class="src-pill' + (x.id === s.source ? ' active' : '') + '" data-def="' + x.id + '">' +
@@ -1813,7 +1825,7 @@
       '</div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Estado de fuentes</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Probar fuente seleccionada</b><span id="providerHealthStatus" role="status" aria-live="polite">Sin probar en esta sesión</span></div><button class="chip" id="checkProviderHealth">Probar</button></div></div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Biblioteca y privacidad</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Exportar biblioteca JSON</b><span>Metadatos propios, progreso, historial y preferencias permitidas</span></div><button class="chip" id="exportLibrary">Exportar</button></div><div class="set-item"><div class="tx"><b>Importar biblioteca JSON</b><span>Validación y combinación, sin borrar datos</span></div><button class="chip" id="importLibrary">Elegir archivo</button><input id="libraryFile" type="file" accept="application/json,.json" hidden></div><div class="set-item"><div class="tx"><b>Diagnóstico manual</b><span>Estado y capacidades sanitizados</span></div><button class="chip" id="diagnosticBtn">Ver</button></div></div>' +
-      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">' + esc(window.NativeHTTP && window.NativeHTTP.appVersion ? window.NativeHTTP.appVersion() : '1.0.44') + '</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
+      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">' + esc(window.NativeHTTP && window.NativeHTTP.appVersion ? window.NativeHTTP.appVersion() : '1.0.45') + '</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
       'Todo el contenido pertenece a sus respectivos autores y sitios.</div>';
 
     const versionTrigger = $('#appVersion');
@@ -1889,6 +1901,7 @@
       toast(S.settings.animeLite ? 'Modo ligero activado' : 'Modo ligero desactivado');
     };
     $$('[data-theme-choice]').forEach((b) => b.onclick = () => { S.settings.theme = b.dataset.themeChoice; saveSettings(); applyCategoryTabs(); $$('[data-theme-choice]').forEach((x) => x.classList.toggle('active', x === b)); toast('Ambiente actualizado'); });
+    $$('[data-cat-layout]').forEach((b) => b.onclick = () => { S.settings.catalogLayout = b.dataset.catLayout === 'wide' ? 'wide' : 'standard'; saveSettings(); $$('[data-cat-layout]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.catLayout === S.settings.catalogLayout))); toast(S.settings.catalogLayout === 'wide' ? 'Portadas grandes activadas' : 'Vista compacta activada'); });
     $('#homeMascotsSw').onclick = (e) => { S.settings.homeMascots = S.settings.homeMascots === false; saveSettings(); e.currentTarget.classList.toggle('on', S.settings.homeMascots); e.currentTarget.setAttribute('aria-checked', String(S.settings.homeMascots)); toast(S.settings.homeMascots ? 'Personajes visibles en Inicio' : 'Personajes ocultos'); };
     $('#homeMotionSw').onclick = (e) => { S.settings.homeMotion = S.settings.homeMotion === false; saveSettings(); applyCategoryTabs(); e.currentTarget.classList.toggle('on', S.settings.homeMotion && !S.settings.reduceMotion); e.currentTarget.setAttribute('aria-checked', String(S.settings.homeMotion && !S.settings.reduceMotion)); toast(S.settings.homeMotion ? 'Movimiento ambiental activado' : 'Movimiento ambiental pausado'); };
     $$('[data-acc]').forEach((b) => b.onclick = () => {
