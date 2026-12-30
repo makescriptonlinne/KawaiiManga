@@ -1,5 +1,10 @@
 # KawaiiManga — cambios
 
+## 1.0.41
+
+- Se activa la primera actualización distribuida por GitHub Releases; el aviso incluye el changelog, verifica SHA-256 y entrega la instalación al sistema Android.
+- El proceso de publicación automatizada usa Android SDK 36 y conserva la firma de la aplicación mediante un secreto de GitHub Actions.
+
 ## 1.0.40
 
 - Se añadió MangaUpdates como fuente de búsqueda y metadatos, con géneros, títulos alternativos y atribución a la ficha original. MangaUpdates no proporciona capítulos para el lector.
