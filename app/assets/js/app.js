@@ -1034,6 +1034,7 @@
         '</select></div>' : '') +
       '<div class="sec-head"><h2><span class="dot"></span>Capítulos</h2>' +
       (chapters.length ? '<a href="#" id="allCh">Ver todos (' + chapters.length + ')</a>' : '') + '</div>' +
+      (m.chapterListWarning ? '<p class="page-sub md-feed-warning" role="status" aria-live="polite">' + esc(m.chapterListWarning) + '</p>' : '') +
       '<div class="ch-list" id="chList">' +
       (chapters.length
         ? chapters.slice(-12).reverse().map((c) => chRowHTML(c, readMap[src + ':' + c.id], OFFLINE_SUPPORTED.has(src))).join('')
@@ -1795,7 +1796,7 @@
       '</div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Estado de fuentes</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Probar fuente seleccionada</b><span id="providerHealthStatus" role="status" aria-live="polite">Sin probar en esta sesión</span></div><button class="chip" id="checkProviderHealth">Probar</button></div></div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Biblioteca y privacidad</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Exportar biblioteca JSON</b><span>Metadatos propios, progreso, historial y preferencias permitidas</span></div><button class="chip" id="exportLibrary">Exportar</button></div><div class="set-item"><div class="tx"><b>Importar biblioteca JSON</b><span>Validación y combinación, sin borrar datos</span></div><button class="chip" id="importLibrary">Elegir archivo</button><input id="libraryFile" type="file" accept="application/json,.json" hidden></div><div class="set-item"><div class="tx"><b>Diagnóstico manual</b><span>Estado y capacidades sanitizados</span></div><button class="chip" id="diagnosticBtn">Ver</button></div></div>' +
-      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">1.0.35</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
+      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">' + esc(window.NativeHTTP && window.NativeHTTP.appVersion ? window.NativeHTTP.appVersion() : '1.0.42') + '</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
       'Todo el contenido pertenece a sus respectivos autores y sitios.</div>';
 
     const versionTrigger = $('#appVersion');
@@ -2041,6 +2042,7 @@
   window.addEventListener('offline', () => $('#netbar').classList.add('show'));
 
   window.__back = function () {
+    if (document.body && document.body.classList.contains('update-required')) return;
     if ($('#sheetWrap').classList.contains('open')) { closeSheet(); return; }
     const current = parseHash();
     if (current.parts[0] === 'read') {

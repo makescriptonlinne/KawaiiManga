@@ -93,6 +93,14 @@
   }
   const staticGenre = (values) => values.map((name) => ({ id: name, name }));
   const genericTagQuery = (q) => String(q || '').trim().replace(/_/g, ' ');
+  function safePage(value) {
+    const page = Number(value || 0);
+    return Number.isSafeInteger(page) && page >= 0 && page <= 100000 ? page : 0;
+  }
+  function setBounded(map, key, value, limit) {
+    map.delete(key); map.set(key, value);
+    while (map.size > limit) map.delete(map.keys().next().value);
+  }
   function countPages(markup) {
     const s = String(markup || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     const m = s.match(/(?:pages?|page\s+count)\s*[:#-]?\s*(\d+)/i) || s.match(/\b(\d+)\s+pages?\b/i);
@@ -102,7 +110,10 @@
     const d = doc(markup), out = [], seen = new Set();
     d.querySelectorAll(selector).forEach((a) => {
       const href = a.getAttribute('href') || '', url = abs(base, href);
-      if (!url || (pattern && !pattern.test(new URL(url).pathname)) || seen.has(url)) return;
+      if (!url) return;
+      let parsed, origin;
+      try { parsed = new URL(url); origin = new URL(base).origin; } catch (_) { return; }
+      if (parsed.protocol !== 'https:' || parsed.origin !== origin || (pattern && !pattern.test(parsed.pathname)) || seen.has(url)) return;
       seen.add(url); out.push(url);
     });
     return out;
@@ -124,6 +135,8 @@
   }
   async function genericPages(base, chapterId, selector) {
     const url = /^https?:\/\//i.test(String(chapterId)) ? String(chapterId) : abs(base, chapterId);
+    try { if (new URL(url).origin !== new URL(base).origin) throw new Error(); }
+    catch (_) { throw new Error('La ruta del lector no pertenece al proveedor seleccionado.'); }
     const body = await html(url, { ttl: 60000 });
     const direct = imageLinks(body, url, { selector: selector || 'img' });
     if (direct.length) return direct;
@@ -135,7 +148,7 @@
   function makeHtmlProvider(cfg) {
     const continuations = new Map();
     function pagedUrl(kind, key, page, initialUrl, body) {
-      const n = Number(page || 0), token = kind + '|' + key + '|' + n;
+      const n = safePage(page), token = kind + '|' + key + '|' + n;
       if (n > 0) {
         const url = continuations.get(token);
         if (!url) throw new Error('La página siguiente no está disponible; carga primero la página anterior.');
@@ -144,12 +157,13 @@
       return initialUrl;
     }
     async function listing(kind, key, page, initialUrl) {
-      const url = Number(page || 0) > 0 ? pagedUrl(kind, key, page, initialUrl) : initialUrl;
+      const n = safePage(page);
+      const url = n > 0 ? pagedUrl(kind, key, n, initialUrl) : initialUrl;
       const body = await html(url);
       let next = '';
       if (cfg.continuationUrl) next = cfg.continuationUrl(body, url) || '';
       else if (hasNext(body)) next = url;
-      if (next && cfg.continuationUrl) continuations.set(kind + '|' + key + '|' + (Number(page || 0) + 1), next);
+      if (next && cfg.continuationUrl) setBounded(continuations, kind + '|' + key + '|' + (n + 1), next, 160);
       return { items: cfg.cards(body), hasMore: !!next };
     }
     const source = {
@@ -157,8 +171,8 @@
       capabilities: cfg.capabilities || {},
       async ping() { await html(cfg.base + (cfg.pingPath || '/'), { ttl: 30000 }); return true; },
       async home() { const r = await source.browse({ page: 0, order: 'latest' }); return { hero: r.items.slice(0, 5), rows: [{ title: 'Recientes', items: r.items, href: '#/catalog?src=' + cfg.id }] }; },
-      async search(q, page) { if (cfg.continuationUrl) return listing('search', String(q || ''), page, cfg.searchUrl(q, 0)); const body = await html(cfg.searchUrl(q, page || 0)); return { items: cfg.cards(body), hasMore: cfg.next ? cfg.next(body) : hasNext(body) }; },
-      async browse(o) { if (cfg.continuationUrl && !(o && o.genre)) return listing('browse', '', o && o.page, cfg.browseUrl(Object.assign({}, o, { page: 0 }))); const body = await html(cfg.browseUrl(o || {})); return { items: cfg.cards(body), hasMore: cfg.next ? cfg.next(body) : hasNext(body) }; },
+      async search(q, page) { const n = safePage(page); if (cfg.continuationUrl) return listing('search', String(q || ''), n, cfg.searchUrl(q, 0)); const body = await html(cfg.searchUrl(q, n)); return { items: cfg.cards(body), hasMore: cfg.next ? cfg.next(body) : hasNext(body) }; },
+      async browse(o) { o = Object.assign({}, o || {}, { page: safePage(o && o.page) }); if (cfg.continuationUrl && !o.genre) return listing('browse', '', o.page, cfg.browseUrl(Object.assign({}, o, { page: 0 }))); const body = await html(cfg.browseUrl(o)); return { items: cfg.cards(body), hasMore: cfg.next ? cfg.next(body) : hasNext(body) }; },
       async genres() { if (cfg.loadGenres) return cfg.loadGenres(); if (cfg.genresUrl) return cfg.parseGenres(await html(cfg.genresUrl)); return staticGenre(cfg.genres || []); },
       suggestGenres(q) { const raw = genericTagQuery(q); return raw ? [{ id: raw, name: raw, kind: 'tag' }] : []; },
       async detail(id) {
@@ -302,16 +316,29 @@
     const a = d.querySelector('#dnext, a[rel="next"]') || Array.from(d.querySelectorAll('a')).find((x) => /^(next|›|»|→)$/i.test(txt(x)));
     const href = a && a.getAttribute('href'); if (!href) return false;
     let cursor = '';
-    try { cursor = new URL(abs(EH, href)).searchParams.get('next') || ''; } catch (_) { return false; }
-    if (!cursor) return false;
-    ehCursors.set(String(q || '') + '|' + ((page || 0) + 1), cursor);
+    let nextUrl;
+    try { nextUrl = new URL(abs(EH, href)); cursor = nextUrl.searchParams.get('next') || ''; } catch (_) { return false; }
+    if (nextUrl.origin !== EH || !cursor) return false;
+    const query = String(q || ''), current = safePage(page);
+    if (!current) {
+      for (const key of ehCursors.keys()) if (key.startsWith(query + '|')) ehCursors.delete(key);
+    } else {
+      for (const key of ehCursors.keys()) if (key.startsWith(query + '|') && Number(key.slice(key.lastIndexOf('|') + 1)) > current) ehCursors.delete(key);
+    }
+    setBounded(ehCursors, query + '|' + (current + 1), cursor, 300);
     return true;
   }
-  async function ehQuery(q, page) { const body = await html(ehSearchUrl(q, page)); return { items: ehCards(body), hasMore: ehNext(body, q, page) }; }
+  async function ehQuery(q, page) { const n = safePage(page); const body = await html(ehSearchUrl(q, n)); return { items: ehCards(body), hasMore: ehNext(body, q, n) }; }
   function ehGalleryId(value) {
     const raw = String(value || ''), match = raw.match(/(?:\/g\/)?(\d+)\/([a-z0-9]+)\/?(?:$|[?#])/i);
     if (!match) throw new Error('El enlace de E-Hentai necesita el ID y token completos de la galería.');
     return match[1] + '/' + match[2];
+  }
+  function ehGalleryPageUrl(value, id) {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'https:' && parsed.origin === EH && parsed.pathname === '/g/' + id + '/' ? parsed : null;
+    } catch (_) { return null; }
   }
   const ehentai = {
     id: 'ehentai', name: 'E-Hentai', tag: '+18 · acceso público', color: '#8cbb55', adult: true,
@@ -339,7 +366,8 @@
         visited.add(nextGallery);
         const d = doc(gallery);
         d.querySelectorAll('#gdt a[href*="/s/"], a[href*="/s/"]').forEach((a) => {
-          const u = abs(EH, a.getAttribute('href')); if (u && !pageUrls.includes(u)) pageUrls.push(u);
+          const u = abs(EH, a.getAttribute('href'));
+          try { const parsed = new URL(u); if (parsed.origin === EH && /^\/s\/[a-z0-9]+\/[a-z0-9]+\/?$/i.test(parsed.pathname) && !pageUrls.includes(u)) pageUrls.push(u); } catch (_) {}
         });
         let current = 0;
         try { current = Number(new URL(nextGallery).searchParams.get('p') || 0); } catch (_) {}
@@ -347,13 +375,14 @@
         const links = Array.from((ptt || d).querySelectorAll('a[href]'));
         let next = d.querySelector('#gdt a[rel="next"], .ptt a[rel="next"], a#next');
         let nextUrl = next && abs(nextGallery, next.getAttribute('href'));
-        if (!nextUrl || Number(new URL(nextUrl).searchParams.get('p') || 0) <= current) {
+        let parsedNext = nextUrl && ehGalleryPageUrl(nextUrl, id);
+        if (!parsedNext || Number(parsedNext.searchParams.get('p') || 0) <= current) {
           next = links.find((a) => { try { return Number(new URL(abs(nextGallery, a.getAttribute('href'))).searchParams.get('p') || 0) === current + 1; } catch (_) { return false; } });
           nextUrl = next && abs(nextGallery, next.getAttribute('href'));
+          parsedNext = nextUrl && ehGalleryPageUrl(nextUrl, id);
         }
-        if (!nextUrl) break;
-        let nextPage = -1;
-        try { nextPage = Number(new URL(nextUrl).searchParams.get('p') || 0); } catch (_) {}
+        if (!parsedNext) break;
+        const nextPage = Number(parsedNext.searchParams.get('p') || 0);
         if (nextPage <= current || visited.has(nextUrl)) break;
         nextGallery = nextUrl;
         gallery = await html(nextGallery, { ttl: 60000 });
@@ -383,9 +412,9 @@
   function imParseDetail(id, markup) {
     const gid = imId(id), d = doc(markup), title = txt(d.querySelector('h1, .title, .gallery-title')) || 'Galería ' + gid;
     const tags = Array.from(d.querySelectorAll('a[href*="/tag/"],a[href*="/language/"],a[href*="/category/"]')).map(txt).filter(Boolean);
-    const count = countPages(markup), urls = uniqueLinks(markup, imBase, 'a[href*="/g/' + gid + '/"]', /\/g\/\d+\/\d+\/?$/i);
+    const count = countPages(markup), urls = uniqueLinks(markup, imBase, 'a[href*="/g/' + gid + '/"]', new RegExp('^/g/' + gid + '/\\d+/?$', 'i'));
     if (!urls.length && count) for (let n = 1; n <= Math.min(count, 1000); n++) urls.push(imBase + '/g/' + gid + '/' + n + '/');
-    imDetailData.set(gid, { count, urls });
+    setBounded(imDetailData, gid, { count, urls }, 40);
     const meta = d.querySelector('meta[property="og:image"]'), cover = (meta && meta.getAttribute('content')) || abs(imBase, imageOf(d.querySelector('img')));
     const manga = M({ src: 'imhentai', id: gid, title, cover, type: 'Galería', genres: Array.from(new Set(tags)), desc: count ? count + ' páginas' : '', chapters: count });
     return { manga, chapters: [externalChapter(gid, gid, 'imhentai', count ? 'Leer · ' + count + ' páginas' : 'Leer galería', count)] };
@@ -421,7 +450,7 @@
   function h2rParseDetail(id, markup) {
     const d = doc(markup), title = txt(d.querySelector('h1, .title, .series-title')) || String(id).split('/').pop();
     const links = uniqueLinks(markup, h2rBase, 'a[href*="/reader/"]', /\/reader\//i);
-    const key = String(id); h2rReaderLinks.set(key, links);
+    const key = String(id); setBounded(h2rReaderLinks, key, links, 80);
     const tags = Array.from(d.querySelectorAll('a[href*="/category/"],a[href*="/content/"],a[href*="/tag/"]')).map(txt).filter(Boolean);
     const count = countPages(markup), meta = d.querySelector('meta[property="og:image"]');
     const cover = (meta && meta.getAttribute('content')) || abs(h2rBase, imageOf(d.querySelector('img')));
@@ -430,7 +459,15 @@
   }
   async function h2rPages(chapterId, mangaId) {
     let urls = h2rReaderLinks.get(String(mangaId)) || [];
-    if (/^https?:/i.test(String(chapterId)) && !urls.includes(String(chapterId))) urls = [String(chapterId)];
+    if (chapterId) {
+      let selected;
+      try { selected = new URL(String(chapterId), h2rBase); }
+      catch (_) { throw new Error('El capítulo de Hentai2Read no es una URL válida.'); }
+      if (selected.origin !== h2rBase || !/^\/[^?#]*\/reader\//i.test(selected.pathname)) throw new Error('El capítulo no pertenece al lector oficial de Hentai2Read.');
+      const match = urls.find((url) => url === selected.href);
+      if (!match) throw new Error('El capítulo ya no aparece en la ficha pública de Hentai2Read.');
+      urls = [match];
+    }
     if (!urls.length) throw new Error('La ficha pública de Hentai2Read no publicó un enlace lector válido.');
     const out = [];
     for (const start of urls) {
@@ -440,8 +477,10 @@
         const body = await html(current, { ttl: 60000 }), image = readerImage(body, current, '#reader img,.reader img,img#page_image,img.page-image');
         if (!image) throw new Error('Hentai2Read no expuso una imagen de lectura en la respuesta pública.');
         if (!out.includes(image)) out.push(image);
-        const d = doc(body), currentNo = Number((new URL(current).pathname.match(/page-(\d+)/i) || [])[1] || 0);
-        const candidates = Array.from(d.querySelectorAll('a[href*="/page-"]')).map((a) => abs(current, a.getAttribute('href'))).filter(Boolean);
+        const d = doc(body), currentUrl = new URL(current), currentNo = Number((currentUrl.pathname.match(/page-(\d+)/i) || [])[1] || 0);
+        const candidates = Array.from(d.querySelectorAll('a[href*="/page-"]')).map((a) => abs(current, a.getAttribute('href'))).filter((u) => {
+          try { const parsed = new URL(u); return parsed.origin === h2rBase && parsed.pathname.replace(/page-\d+/i, 'page-') === currentUrl.pathname.replace(/page-\d+/i, 'page-'); } catch (_) { return false; }
+        });
         current = candidates.find((u) => Number((new URL(u).pathname.match(/page-(\d+)/i) || [])[1] || 0) > currentNo) || '';
       }
     }
@@ -468,7 +507,11 @@
     },
     cards: (h) => tagItems(h, h2rBase, 'a[href*="/doujinshi/"],a[href*="/original/"],a[href*="/imageset/"]', /\/(?:doujinshi|original|imageset)\//i, 'hentai2read'),
     genresUrl: h2rBase + '/browse', parseGenres: h2rParseGenres,
-    detailUrl: (id) => abs(h2rBase, String(id).startsWith('http') ? id : '/' + String(id).replace(/^\//, '')),
+    detailUrl: (id) => {
+      let parsed; try { parsed = new URL(String(id).startsWith('http') ? String(id) : '/' + String(id).replace(/^\//, ''), h2rBase); } catch (_) { throw new Error('Ficha Hentai2Read no válida.'); }
+      if (parsed.origin !== h2rBase || !/^\/(?:doujinshi|original|imageset)\//i.test(parsed.pathname)) throw new Error('La ficha no pertenece a Hentai2Read.');
+      return parsed.href;
+    },
     parseDetail: h2rParseDetail, parsePages: h2rPages });
 
   const hnBase = 'https://hentainexus.com', hnReaderLinks = new Map();
@@ -494,7 +537,7 @@
     if (!galleryId) throw new Error('La ficha de Hentai Nexus no contiene un ID numérico válido.');
     const title = txt(d.querySelector('h1, .title')) || 'Galería ' + galleryId;
     const links = uniqueLinks(markup, hnBase, 'a[href*="/read/' + galleryId + '"]', new RegExp('/read/' + galleryId + '(?:/|$)'));
-    hnReaderLinks.set(String(id), links);
+    setBounded(hnReaderLinks, String(id), links, 80);
     const tags = Array.from(d.querySelectorAll('a[href*="?q="],a[href*="&q="]')).map(txt).filter(Boolean);
     const meta = d.querySelector('meta[property="og:image"]'), cover = (meta && meta.getAttribute('content')) || abs(hnBase, imageOf(d.querySelector('img')));
     const description = txt(d.querySelector('.description, .synopsis, [class*="description"]'));
@@ -517,7 +560,11 @@
     cards: (h) => tagItems(h, hnBase, 'a[href*="/view/"],a[href*="/gallery/"]', /\/(?:view|gallery)\/\d+/i, 'hentainexus'),
     loadGenres: hnLoadGenres, parseGenres: hnParseGenres,
     next: (h) => hasNext(h) || /(?:\/page\/\d+\?[^"']*q=|href=["'][^"']*\/page\/\d+)/i.test(h),
-    detailUrl: (id) => abs(hnBase, String(id).startsWith('http') ? id : '/' + String(id).replace(/^\//, '')),
+    detailUrl: (id) => {
+      let parsed; try { parsed = new URL(String(id).startsWith('http') ? String(id) : '/' + String(id).replace(/^\//, ''), hnBase); } catch (_) { throw new Error('Ficha Hentai Nexus no válida.'); }
+      if (parsed.origin !== hnBase || !/^\/(?:view|gallery)\/\d+\/?$/i.test(parsed.pathname)) throw new Error('La ficha no pertenece a Hentai Nexus.');
+      return parsed.href;
+    },
     parseDetail: hnParseDetail, parsePages: hnPages });
 
   const heBase = 'https://hentaiera.com', heReaderData = new Map();
@@ -531,7 +578,7 @@
     const urls = uniqueLinks(markup, heBase, 'a[href*="/view/' + gid + '/"]', new RegExp('/view/' + gid + '/\\d+'));
     let count = countPages(markup); if (!count) count = urls.length;
     if (!urls.length && count) for (let n = 1; n <= Math.min(count, 1000); n++) urls.push(heBase + '/view/' + gid + '/' + n + '/');
-    heReaderData.set(gid, { count, urls });
+    setBounded(heReaderData, gid, { count, urls }, 80);
     const tags = Array.from(d.querySelectorAll('a[href*="/tag/"],a[href*="/category/"]')).map(txt).filter(Boolean);
     const meta = d.querySelector('meta[property="og:image"]'), cover = (meta && meta.getAttribute('content')) || abs(heBase, imageOf(d.querySelector('img')));
     return { manga: M({ src: 'hentaiera', id: gid, title, cover, type: 'Galería', genres: Array.from(new Set(tags)), desc: count ? count + ' páginas' : '' }),

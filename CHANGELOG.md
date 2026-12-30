@@ -1,5 +1,12 @@
 # KawaiiManga — cambios
 
+## 1.0.43
+
+- Rediseño visual más sobrio y editorial, con transiciones del lector más ligeras y ajustes de accesibilidad.
+- Las actualizaciones obligatorias ahora ocupan toda la pantalla, muestran las notas y bloquean la app; descargar requiere un toque y Android sigue pidiendo confirmar la instalación.
+- MangaDex pagina listas largas de capítulos, conserva resultados parciales con aviso y valida las respuestas del servidor de páginas.
+- Refuerzo de proveedores: lectura Hentai2Read limitada al capítulo elegido, navegación E-Hentai validada, cachés acotadas y reintentos/rangos más robustos en Hitomi.
+
 ## 1.0.42
 
 - El lector offline abre ahora los metadatos de un capítulo directamente, sin escanear toda la biblioteca de descargas antes de mostrar sus páginas.

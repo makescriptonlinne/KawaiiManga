@@ -32,7 +32,8 @@
       try { return await request(); }
       catch (error) {
         lastError = error;
-        const transient = error && (error.status === 0 || /source exhausted prematurely|unexpected end of stream|connection reset|timed? out/i.test(error.message || ''));
+        const status = Number(error && error.status);
+        const transient = error && (status === 0 || status === 408 || status === 429 || (status >= 500 && status <= 599) || /source exhausted prematurely|unexpected end of stream|connection reset|timed? out/i.test(error.message || ''));
         if (!transient || attempt === 2) throw error;
         await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
       }
@@ -172,6 +173,7 @@
     const chunkBytes = 65536;
     for (let offset = 0; offset < maxIds * 4; offset += chunkBytes) {
       const bytes = await readRange(LTN + path, offset, chunkBytes, true);
+      if (bytes.length % 4 !== 0) throw new Error('El índice Nozomi devolvió un fragmento desalineado');
       for (let i = 0; i + 3 < bytes.length; i += 4) ids.push(viewOf(bytes.subarray(i, i + 4)).getInt32(0, false));
       if (bytes.length < chunkBytes) break;
     }

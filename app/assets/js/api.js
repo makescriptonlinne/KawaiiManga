@@ -22,6 +22,10 @@
     });
     return parts.length ? '?' + parts.join('&') : '';
   };
+  const safePage = (value) => {
+    const page = Number(value || 0);
+    return Number.isSafeInteger(page) && page >= 0 && page <= 100000 ? page : 0;
+  };
 
   const strip = (html) => String(html || '')
     .replace(/<br\s*\/?>/gi, '\n')
@@ -316,7 +320,7 @@
     async browse(o) {
       o = o || {};
       const limit = 24;
-      const p = { limit, offset: (o.page || 0) * limit, 'includes[]': ['cover_art'], 'contentRating[]': ['safe','suggestive'], hasAvailableChapters: true };
+      const p = { limit, offset: safePage(o.page) * limit, 'includes[]': ['cover_art'], 'contentRating[]': ['safe','suggestive'], hasAvailableChapters: true };
       if (o.type === 'manhwa') p['originalLanguage[]'] = ['ko'];
       if (o.type === 'manga') p['originalLanguage[]'] = ['ja'];
       if (o.type === 'manhua') p['originalLanguage[]'] = ['zh'];
@@ -335,7 +339,7 @@
 
     async search(q, page) {
       const limit = 24;
-      const p = { limit, offset: (page || 0) * limit, title: q, 'includes[]': ['cover_art'], 'contentRating[]': ['safe','suggestive'] };
+      const p = { limit, offset: safePage(page) * limit, title: q, 'includes[]': ['cover_art'], 'contentRating[]': ['safe','suggestive'] };
       const j = JSON.parse((await mdGet(MD + '/manga' + qs(p))).body);
       return { items: (j.data || []).map(mdNorm), hasMore: (j.data || []).length >= limit };
     },
@@ -346,16 +350,34 @@
       const m2 = { ...m, desc: strip((j.data.attributes.description && (j.data.attributes.description.es || j.data.attributes.description.en)) || '') };
       const selectedLang = (options && options.chapterLang) || 'es';
       const translatedLanguages = MD_LANGS[selectedLang];
-      let feed = { data: [] };
+      let feed = { data: [] }, feedTruncated = false, feedWarning = '';
       try {
         const feedParams = {
-          limit: 500, 'translatedLanguage[]': ['es','es-la','en'],
+          'translatedLanguage[]': ['es','es-la','en'],
           'order[chapter]': 'asc', includeExternalUrl: 0, includeEmptyPages: 0
         };
         if (selectedLang === 'all') delete feedParams['translatedLanguage[]'];
         else feedParams['translatedLanguage[]'] = translatedLanguages || MD_LANGS.es;
-        feed = JSON.parse((await mdGet(MD + '/manga/' + id + '/feed' + qs(feedParams), { ttl: 3 * 60000 })).body);
-      } catch (e) { feed = { data: [] }; }
+        const pageSize = 500, maxPages = 40;
+        let total = Infinity, pagesFetched = 0;
+        feed.data = [];
+        while (pagesFetched < maxPages) {
+          const offset = pagesFetched * pageSize;
+          const batch = await mdJson(MD + '/manga/' + encodeURIComponent(id) + '/feed' + qs(Object.assign({}, feedParams, { limit: pageSize, offset })), { ttl: 3 * 60000 });
+          if (!batch || !Array.isArray(batch.data)) throw new Error('MangaDex devolvió una lista de capítulos no válida.');
+          feed.data.push(...batch.data);
+          pagesFetched++;
+          const declaredTotal = Number(batch.total);
+          if (Number.isFinite(declaredTotal) && declaredTotal >= 0) total = declaredTotal;
+          if (!batch.data.length || batch.data.length < pageSize || pagesFetched * pageSize >= total) break;
+        }
+        feedTruncated = pagesFetched === maxPages && feed.data.length >= maxPages * pageSize && feed.data.length < total;
+        if (feedTruncated) feedWarning = 'La fuente tiene más de ' + feed.data.length.toLocaleString('es') + ' capítulos; se muestran los primeros por límite de seguridad.';
+      } catch (e) {
+        feedWarning = feed.data.length
+          ? 'No se pudieron cargar todos los capítulos; se conserva la parte disponible. ' + (e.message || '')
+          : 'No se pudo cargar la lista de capítulos. Reintenta la ficha más tarde.';
+      }
 
       const seen = {};
       const list = [];
@@ -379,6 +401,8 @@
         seen[dedupeKey] = item;
       });
       list.sort((a, b) => a.num - b.num || String(a.lang).localeCompare(String(b.lang)));
+      if (feedWarning) m2.chapterListWarning = feedWarning;
+      m2.chapterListTruncated = feedTruncated;
       let stats = null;
       try {
         const s = JSON.parse((await mdGet(MD + '/statistics/manga/' + id, { ttl: 10 * 60000 })).body);
@@ -389,15 +413,28 @@
     },
 
     async pages(chapterId, mangaId, opt) {
-      const j = JSON.parse((await mdGet(MD + '/at-home/server/' + chapterId, { ttl: 60000 })).body);
-      const host = j.baseUrl;
-      const hash = j.chapter.hash;
+      const j = await mdJson(MD + '/at-home/server/' + encodeURIComponent(chapterId), { ttl: 60000 });
+      const chapter = j && j.chapter;
+      if (!chapter || typeof chapter !== 'object') throw new Error('MangaDex devolvió datos de capítulo incompletos.');
+      let host;
+      try {
+        const parsedHost = new URL(j && j.baseUrl);
+        if (parsedHost.protocol !== 'https:' || !(parsedHost.hostname === 'uploads.mangadex.org' || parsedHost.hostname === 'mangadex.network' || parsedHost.hostname.endsWith('.mangadex.network'))) throw new Error();
+        host = parsedHost.origin;
+      } catch (_) { throw new Error('MangaDex devolvió un servidor de páginas no permitido.'); }
+      const hash = String(chapter.hash || '');
+      if (!/^[a-f0-9]{32}$/i.test(hash)) throw new Error('MangaDex devolvió un hash de capítulo no válido.');
       const useSaver = !!(opt && opt.saver);
-      const files = (useSaver ? j.chapter.dataSaver : j.chapter.data) || [];
-      const urls = files.map((f) => host + (useSaver ? '/data-saver/' : '/data/') + hash + '/' + f);
-      const saverFiles = j.chapter.dataSaver || [];
+      const files = (useSaver ? chapter.dataSaver : chapter.data) || [];
+      if (!Array.isArray(files) || !files.length) throw new Error('MangaDex no entregó páginas para este capítulo.');
+      const safeFile = (file) => typeof file === 'string' && file.length <= 240 && !/[\/\\\u0000-\u001f]/.test(file) && file !== '.' && file !== '..';
+      if (files.some((file) => !safeFile(file))) throw new Error('MangaDex devolvió un nombre de página no válido.');
+      const makeUrl = (file, saver) => host + (saver ? '/data-saver/' : '/data/') + hash + '/' + encodeURIComponent(file);
+      const urls = files.map((file) => makeUrl(file, useSaver));
+      const saverFiles = Array.isArray(chapter.dataSaver) ? chapter.dataSaver : [];
       if (!useSaver && saverFiles.length === files.length) {
-        mdPageBackups.set(chapterId, saverFiles.map((f) => host + '/data-saver/' + hash + '/' + f));
+        if (saverFiles.some((file) => !safeFile(file))) throw new Error('MangaDex devolvió una copia de página no válida.');
+        mdPageBackups.set(chapterId, saverFiles.map((file) => makeUrl(file, true)));
         if (mdPageBackups.size > 24) mdPageBackups.delete(mdPageBackups.keys().next().value);
       } else {
         mdPageBackups.delete(chapterId);

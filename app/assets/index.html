@@ -43,12 +43,6 @@
     </div>
   </header>
 
-  <section id="updateBanner" class="update-banner" aria-live="polite" aria-label="Actualización disponible" hidden>
-    <div class="update-banner-head"><span class="update-mark" aria-hidden="true">↑</span><div><strong id="updateVersion">Nueva versión disponible</strong><small>Actualización oficial de KawaiiManga</small></div><button id="updateDismiss" class="update-dismiss" type="button" aria-label="Descartar aviso">×</button></div>
-    <pre id="updateNotes" class="update-notes"></pre>
-    <div class="update-banner-foot"><small id="updateStatus">La descarga se verificará antes de instalar.</small><button id="updateInstall" class="update-install" type="button">Actualizar ahora</button></div>
-  </section>
-
   <main id="view" class="view"></main>
 
   <nav id="tabbar" class="tabbar">
@@ -81,6 +75,30 @@
       <span>Ajustes</span>
     </a>
   </nav>
+</div>
+
+<div id="updateBanner" class="update-gate" aria-hidden="true" hidden>
+  <section class="update-gate-panel" role="dialog" aria-modal="true" aria-labelledby="updateVersion">
+    <div class="update-gate-mascots" aria-hidden="true">
+      <span class="update-spark update-spark-one">✦</span>
+      <span class="update-spark update-spark-two">✧</span>
+      <img id="updateCharacters" src="img/update-characters.webp" alt="">
+      <span class="update-gate-sticker">✨ ¡Hay novedades!</span>
+    </div>
+    <div class="update-gate-copy">
+      <p class="update-kicker">UNA ACTUALIZACIÓN IMPORTANTE</p>
+      <h1 id="updateVersion">KawaiiManga se renovó</h1>
+      <p class="update-lede" id="updateTitle">Descarga esta versión para continuar leyendo 💖</p>
+      <div class="update-notes-card">
+        <div class="update-notes-heading"><span>📝</span><b>Lo nuevo en esta versión</b></div>
+        <pre id="updateNotes" class="update-notes"></pre>
+      </div>
+      <p class="update-gate-status" id="updateStatus" role="status" aria-live="polite">La descarga se verificará antes de abrir el instalador.</p>
+      <button id="updateRetry" class="update-retry" type="button" hidden>Volver a comprobar</button>
+      <button id="updateInstall" class="update-install" type="button" disabled>✨ Actualizar para continuar</button>
+      <p class="update-confirm-note">Tu APK se comprobará antes de abrir el instalador. Android te pedirá confirmar; KawaiiManga no instala nada por su cuenta.</p>
+    </div>
+  </section>
 </div>
 
 <!-- ============ BOTTOM SHEET ============ -->
