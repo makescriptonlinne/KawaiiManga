@@ -1,0 +1,71 @@
+{
+  "name": "kawaiimanga-windows",
+  "version": "1.0.22",
+  "description": "Adaptación de escritorio de KawaiiManga para Windows",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.js && node --check preload.js && node --check app/js/api.js && node --check app/js/mangaupdates.js && node --check app/js/anime-api.js && node --check app/js/anime-app.js && node --check app/js/desktop.js && node --check app/js/app.js && node --check app/js/adult-providers.js",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:win:portable": "electron-builder --win portable --x64",
+    "dist:win:nsis-linux": "bash scripts/build-nsis-linux.sh",
+    "dist:linux:test": "electron-builder --linux dir --x64"
+  },
+  "dependencies": {
+    "hls.js": "^1.6.13"
+  },
+  "devDependencies": {
+    "electron": "^38.2.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.kawaiimanga.desktop",
+    "productName": "KawaiiManga",
+    "asar": true,
+    "directories": {
+      "buildResources": "resources",
+      "output": "dist-1.0.22"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json",
+      "node_modules/hls.js/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "anime-worker/build/libs/anime-worker-all.jar",
+        "to": "anime-worker-all.jar"
+      },
+      {
+        "from": "resources/jre",
+        "to": "jre",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "artifactName": "KawaiiManga-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KawaiiManga",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "KawaiiManga-Portable-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": ["dir"],
+      "category": "Game"
+    }
+  }
+}

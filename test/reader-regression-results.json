@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "mangadex_language": {
+      "initial": "es",
+      "selected": "en",
+      "chapter_rows_rendered": 12,
+      "visible_language_labels": [
+        "EN · 06 ene 2024",
+        "EN · 25 dic 2023",
+        "EN · 22 dic 2023",
+        "EN · 21 dic 2023",
+        "EN · 12 nov 2023",
+        "EN · 12 nov 2023",
+        "EN · 06 nov 2023",
+        "EN · 04 nov 2023",
+        "EN · 04 nov 2023",
+        "EN · 02 nov 2023",
+        "EN · 02 nov 2023",
+        "EN · 01 nov 2023"
+      ],
+      "all_visible_rows_match_english": true
+    },
+    "mangadex_language_persisted_after_reload": true,
+    "reader_profile_persisted": true,
+    "mangapill_fixture": {
+      "chapterId": "chapters/8136-20000000/solo-leveling-novel-chapter-0",
+      "chapterLabel": "Group 2 Chapter 0",
+      "pages": 5,
+      "target": "https://cdn.readdetectiveconan.com/file/mangap/8136/20000000/1.jpeg"
+    },
+    "individual_page_error_button_shown": true,
+    "failed_url_interceptions": 3,
+    "manual_single_page_retry_loaded": true
+  },
+  "errors": []
+}

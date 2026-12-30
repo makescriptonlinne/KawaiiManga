@@ -1,0 +1,43 @@
+{
+  "data": {
+    "home_cards": 48,
+    "manhwaweb_home_error": true,
+    "cat_manhwaweb": 0,
+    "cat_mangapill": 50,
+    "mangapill_catalog_initial": 50,
+    "mangapill_catalog_after_scroll": 100,
+    "mangapill_new_cards_after_scroll": 50,
+    "mangapill_catalog_duplicates": 0,
+    "mangapill_loaded_cover_images": 19,
+    "mangadex_catalog_initial": 24,
+    "mangadex_catalog_after_scroll": 48,
+    "mangadex_new_cards_after_scroll": 24,
+    "mangadex_catalog_duplicates": 0,
+    "mangadex_loaded_cover_images": 3,
+    "genres": 23,
+    "manhwaweb_genre_cards": 0,
+    "manhwaweb_genre_error": true,
+    "mangapill_genre_cards": 50,
+    "search_cards": 6,
+    "manhwaweb_detail_status": "not tested: catalog returned no cards; live provider verification recorded HTTP 403",
+    "mangadex_chapters": 12,
+    "mangadex_reader_route": "#/read/mangadex/dc07afaa-643a-4bf4-a9d0-b21ecc101736/b6ccbc5a-a55a-4586-843e-9091b841e612",
+    "mangadex_reader_pages": 50,
+    "mangadex_loaded_images": 5,
+    "mangapill_detail_test": "passed",
+    "mangapill_detail_href": "#/manga/mangapill/1%2Fberserk",
+    "mangapill_chapters": 12,
+    "mangapill_reader_route": "#/read/mangapill/1%2Fberserk/chapters%2F1-20001000%2Fberserk-chapter-1",
+    "mangapill_reader_pages": 37,
+    "mangapill_loaded_images": 3,
+    "mangapill_reader_stays_in_app": true,
+    "mangapill_next_chapter_label": "Chapter 1",
+    "mangapill_next_chapter_route": "#/read/mangapill/1%2Fberserk/chapters%2F1-20001000%2Fberserk-chapter-1",
+    "mangapill_next_chapter_pages": 92,
+    "mangapill_next_chapter_loaded_images": 2,
+    "native_cache_clear_calls": 1
+  },
+  "errors": [
+    "requestfailed:https://127.0.0.1:8443/img?u=https%3A%2F%2Fuploads.mangadex.org%2Fcovers%2Fb0b721ff-c388-4486-aa0f-c2b0bb321512%2Fb9a049b0-186b-4714-a83e-bb965458914a.jpg.512.jpg · net::ERR_BLOCKED_BY_ORB"
+  ]
+}

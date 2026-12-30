@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>document.documentElement.classList.add("desktop-shell");</script>
+<meta name="theme-color" content="#0a0912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KawaiiManga</title>
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/desktop.css">
+</head>
+<body class="desktop">
+
+<!-- ============ SPLASH ============ -->
+<div id="splash">
+  <div class="splash-glow"></div>
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <img src="img/logo.png" alt="KawaiiManga" id="splashLogo">
+      <div class="splash-ring"></div>
+    </div>
+    <h1 class="splash-title">Kawaii<span>Manga</span></h1>
+  <p class="splash-sub">Manga · Anime · Manhwa · Manhua</p>
+    <div class="splash-bar"><i></i></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="app">
+
+  <header id="topbar" class="topbar">
+    <a class="brand" href="#/home" data-link>
+      <span class="brand-mark"><img src="img/logo.png" alt=""></span>
+      <span class="brand-text">Kawaii<b>Manga</b></span>
+    </a>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSearch" aria-label="Buscar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLibrary" aria-label="Biblioteca">
+        <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <nav id="tabbar" class="tabbar">
+    <a href="#/home" class="tab" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg>
+      <span>Inicio</span>
+    </a>
+    <a href="#/catalog" class="tab" data-tab="catalog">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+      <span>Catálogo</span>
+    </a>
+    <a href="#/genres" class="tab" data-tab="genres">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Géneros</span>
+    </a>
+    <a href="#/anime" class="tab" data-tab="anime">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+      <span>Anime</span>
+    </a>
+    <a href="#/library" class="tab" data-tab="library">
+      <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/></svg>
+      <span>Biblioteca</span>
+    </a>
+    <a href="#/settings" class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H10a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+      <span>Ajustes</span>
+    </a>
+  </nav>
+</div>
+
+<!-- ============ BOTTOM SHEET ============ -->
+<div id="sheetWrap" class="sheet-wrap" aria-hidden="true">
+  <div class="sheet-backdrop" data-sheet-close></div>
+  <div class="sheet" id="sheet" role="dialog">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h3 id="sheetTitle">Capítulos</h3>
+      <button class="icon-btn sm" data-sheet-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="netbar" class="netbar">Sin conexión · mostrando datos guardados</div>
+
+<script src="js/api.js"></script>
+<script src="js/mangaupdates.js"></script>
+<script src="js/hitomi.js"></script>
+<script src="js/leermanhwas.js"></script>
+<script src="js/adult-providers.js"></script>
+<script src="js/anime-api.js"></script>
+<script src="js/anime-app.js"></script>
+<script src="js/app.js"></script>
+<script src="js/desktop.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* KawaiiManga Windows desktop layer — all rules intentionally scoped. */
+body.desktop {
+  --desktop-nav: 232px;
+  --desktop-content: 1480px;
+  --desktop-gutter: clamp(28px, 4vw, 76px);
+  background-attachment: fixed;
+}
+@media (min-width:1000px) {
+  body.desktop:not(.reading) .app { min-height:100vh; padding-left:var(--desktop-nav); }
+  body.desktop:not(.reading) #tabbar {
+    position:fixed; inset:0 auto 0 0; width:var(--desktop-nav); height:100vh;
+    padding:24px 16px; flex-direction:column; justify-content:flex-start; align-items:stretch; gap:8px;
+    border-top:0; border-right:1px solid var(--line); background:rgba(13,11,21,.94);
+  }
+  body.desktop:not(.reading) #tabbar::before {
+    content:"KawaiiManga"; display:block; padding:9px 14px 27px; color:var(--text);
+    font-size:20px; font-weight:800; letter-spacing:-.5px;
+  }
+  body.desktop:not(.reading) #tabbar .tab {
+    min-height:50px; flex-direction:row; justify-content:flex-start; gap:14px;
+    padding:12px 15px; border-radius:14px; font-size:13px; font-weight:700;
+  }
+  body.desktop:not(.reading) #tabbar .tab.active { color:#fff; background:rgba(255,107,168,.12); }
+  body.desktop:not(.reading) #tabbar .tab.active::before { top:10px; left:0; margin:0; width:3px; height:30px; }
+  body.desktop:not(.reading) #tabbar .tab.active svg { transform:none; }
+  body.desktop:not(.reading) #topbar { position:sticky; padding:18px var(--desktop-gutter); background:rgba(10,9,18,.82); border-bottom:1px solid var(--line); }
+  body.desktop:not(.reading) #view { width:min(100%, var(--desktop-content)); margin:0 auto; padding:14px var(--desktop-gutter) 60px; }
+  body.desktop:not(.reading) #view.no-pad { padding:0; }
+  body.desktop:not(.reading) .hero { margin-left:0; margin-right:0; padding-left:0; padding-right:0; }
+  body.desktop:not(.reading) .hero-card { flex-basis:42%; max-width:560px; height:300px; }
+  body.desktop:not(.reading) .row { margin-left:0; margin-right:0; padding-left:0; padding-right:0; gap:18px; }
+  body.desktop:not(.reading) .mcard { flex-basis:150px; }
+  body.desktop:not(.reading) .mcard .cover { width:150px; height:212px; }
+  body.desktop:not(.reading) .mcard h4, body.desktop:not(.reading) .grid .mcard h4 { font-size:14px; }
+  body.desktop:not(.reading) .grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:24px 20px; }
+  body.desktop:not(.reading) .grid .mcard .cover { width:100%; height:0; padding-bottom:142%; }
+  body.desktop:not(.reading) .genre-grid, body.desktop:not(.reading) .anime-genre-grid { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px; }
+  body.desktop:not(.reading) .genre-tile { min-height:118px; padding:22px; }
+  body.desktop:not(.reading) .anime-grid { grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:24px 20px; }
+  body.desktop:not(.reading) .anime-grid .cover { height:auto; aspect-ratio:2/3; }
+  body.desktop:not(.reading) .ch-list { max-width:1050px; }
+  body.desktop:not(.reading) .ch-item { padding:15px 18px; }
+  body.desktop:not(.reading) .searchbar { max-width:900px; }
+  body.desktop:not(.reading) :is(button,a,input,select,[tabindex]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  body.desktop:not(.reading) :is(.tab,.chip,.src-pill,.genre-tile,.ch-item,.anime-episode,.icon-btn,.btn) { transition:transform .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease; }
+  body.desktop:not(.reading) :is(.chip,.src-pill,.genre-tile,.ch-item,.anime-episode,.icon-btn,.btn):hover { border-color:rgba(255,107,168,.42); background-color:rgba(255,107,168,.075); }
+  body.desktop:not(.reading) .mcard:hover .cover { transform:translateY(-4px); box-shadow:0 16px 32px rgba(0,0,0,.48); }
+  body.desktop:not(.reading) .tab:hover { color:var(--text); background:rgba(255,255,255,.055); }
+  body.desktop.reading #tabbar { display:none; }
+  body.desktop.reading #topbar { display:none; }
+  body.desktop.reading #view { position:fixed; inset:0; width:100%; height:100%; margin:0; padding:0; overflow:hidden; }
+  body.desktop.reading .reader { height:100dvh; min-height:100vh; }
+  body.desktop.reading .reader .r-scroll { max-height:100dvh; }
+  body.desktop.reading.paged .reader .r-scroll { height:100dvh; }
+}
+@media (max-width:999px) {
+  body.desktop:not(.reading) .grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  body.desktop:not(.reading) .anime-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  body.desktop:not(.reading) .genre-grid, body.desktop:not(.reading) .anime-genre-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:700px) {
+  body.desktop:not(.reading) .grid, body.desktop:not(.reading) .anime-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:480px) {
+  body.desktop:not(.reading) .grid, body.desktop:not(.reading) .anime-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.desktop *, body.desktop *::before, body.desktop *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

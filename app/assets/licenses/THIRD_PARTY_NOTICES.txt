@@ -1,0 +1,11 @@
+Dependencias incluidas para la categoría Anime
+
+Jsoup 1.21.2 — https://jsoup.org/
+Licencia: MIT. Aviso de copyright: Jonathan Hedley y contribuidores de jsoup.
+Texto completo: licenses/MIT.txt (en los assets del APK, assets/licenses/MIT.txt).
+
+Gson 2.13.2 — https://github.com/google/gson
+Licencia: Apache License 2.0.
+Texto completo: licenses/Apache-2.0.txt (en los assets del APK, assets/licenses/Apache-2.0.txt).
+
+Los siete adaptadores Java de Anime se portaron desde el código fuente compartido por el usuario. Los sitios de terceros controlan sus páginas, rutas, servidores y disponibilidad.
