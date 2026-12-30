@@ -51,6 +51,9 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          CERT_SHA256="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2)}')"
+          EXPECTED_CERT_SHA256="ee68476d11a4b9f4855ac670e82b9080d5294565406e554c281af72b32f42885"
+          test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256" || { echo "Unexpected APK signing certificate: $CERT_SHA256"; exit 1; }
           cp "$APK" "KawaiiManga-${RELEASE_TAG}.apk"
           sha256sum "KawaiiManga-${RELEASE_TAG}.apk" > "KawaiiManga-${RELEASE_TAG}.apk.sha256"
       - name: Publish GitHub Release
@@ -59,6 +62,7 @@ jobs:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: KawaiiManga ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
+          overwrite_files: true
           files: |
             KawaiiManga-${{ inputs.release_tag || github.ref_name }}.apk
             KawaiiManga-${{ inputs.release_tag || github.ref_name }}.apk.sha256
