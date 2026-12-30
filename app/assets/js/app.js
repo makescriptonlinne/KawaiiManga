@@ -52,7 +52,7 @@
     API.store.set('km_reader_metrics', data);
   }
 
-  const DEFAULTS = { source: 'mangadex', mode: 'vertical', saver: false, accent: 'pink', adult: false, mangadexChapterLang: 'es', showManga: true, showAnime: true, animePlayer: 'exo', animeBlockAds: true, animeLite: false, readerDiagnostics: false, readerBrightness: 100, readerPageWidth: 100, simpleUi: false, reduceMotion: false };
+  const DEFAULTS = { source: 'mangadex', mode: 'vertical', saver: false, accent: 'pink', theme: 'paper', homeMascots: true, homeMotion: true, adult: false, mangadexChapterLang: 'es', showManga: true, showAnime: true, animePlayer: 'exo', animeBlockAds: true, animeLite: false, readerDiagnostics: false, readerBrightness: 100, readerPageWidth: 100, simpleUi: false, reduceMotion: false };
   const S = {
     settings: Object.assign({}, DEFAULTS, API.store.get('km_settings', {})),
     stack: [],
@@ -89,7 +89,7 @@
   const ownMeta = () => API.store.get('km_manga_meta', {});
   const LIB_SCHEMA = 1;
   function exportLibrary() {
-    const allow=['source','mode','saver','accent','adult','mangadexChapterLang','showManga','showAnime','animePlayer','animeBlockAds','animeLite','readerGestures','readerDiagnostics','readerBrightness','readerPageWidth','simpleUi','reduceMotion'], preferences={};
+    const allow=['source','mode','saver','accent','adult','mangadexChapterLang','showManga','showAnime','animePlayer','animeBlockAds','animeLite','readerGestures','readerDiagnostics','readerBrightness','readerPageWidth','simpleUi','reduceMotion','theme','homeMascots','homeMotion'], preferences={};
     allow.forEach(k=>{if(Object.prototype.hasOwnProperty.call(S.settings,k))preferences[k]=S.settings[k];});
     return JSON.stringify({format:'kawaiimanga-library',version:LIB_SCHEMA,exportedAt:new Date().toISOString(),library:API.store.get('km_library',[]),progress:API.store.get('km_progress',{}),read:API.store.get('km_read',{}),mangaMeta:ownMeta(),history:{recent:API.store.get('km_recent',[]),savedSearches:API.store.get('km_saved_searches',[])},preferences},null,2);
   }
@@ -101,7 +101,10 @@
     if (p && Number.isFinite(Number(p.readerBrightness))) out.readerBrightness = Math.max(70, Math.min(130, Number(p.readerBrightness)));
     if (p && Number.isFinite(Number(p.readerPageWidth))) out.readerPageWidth = Math.max(80, Math.min(100, Number(p.readerPageWidth)));
     if (p && typeof p.saver === 'boolean') out.saver = p.saver;
-    if (p && ['pink', 'violet', 'cyan', 'sunset'].includes(p.accent)) out.accent = p.accent;
+    if (p && ['pink', 'violet', 'cyan', 'sunset', 'peach', 'mint'].includes(p.accent)) out.accent = p.accent;
+    if (p && ['paper', 'night', 'plum'].includes(p.theme)) out.theme = p.theme;
+    if (p && typeof p.homeMascots === 'boolean') out.homeMascots = p.homeMascots;
+    if (p && typeof p.homeMotion === 'boolean') out.homeMotion = p.homeMotion;
     if (p && typeof p.mangadexChapterLang === 'string' && /^[a-z]{2}(-[A-Za-z0-9]+)?$/.test(p.mangadexChapterLang)) out.mangadexChapterLang = p.mangadexChapterLang;
     ['showManga', 'showAnime', 'animeBlockAds', 'animeLite', 'readerGestures', 'simpleUi', 'reduceMotion'].forEach(k => { if (p && typeof p[k] === 'boolean') out[k] = p[k]; });
     if (p && ['exo', 'webview'].includes(p.animePlayer)) out.animePlayer = p.animePlayer;
@@ -126,6 +129,10 @@
     document.body.classList.toggle('anime-lite', !!S.settings.animeLite);
     document.body.classList.toggle('simple-ui', S.settings.simpleUi === true);
     document.body.classList.toggle('reduce-motion', S.settings.reduceMotion === true);
+    document.body.classList.toggle('home-motion-off', S.settings.homeMotion === false || S.settings.reduceMotion === true);
+    document.documentElement.dataset.theme = ['paper', 'night', 'plum'].includes(S.settings.theme) ? S.settings.theme : 'paper';
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = S.settings.theme === 'paper' ? '#f2eee8' : (S.settings.theme === 'plum' ? '#211d23' : '#121416');
   }
 
   const view = $('#view');
@@ -409,7 +416,8 @@
     view.innerHTML = '<div class="page-title">Explorar</div>' +
       '<p class="page-sub">Manga · Manhwa · Manhua en un solo lugar</p>' +
       sourcesBar(src) +
-      '<div id="continueReading"></div><div id="homeCategories"></div><div id="homeBody">' + skeletons(4) + '</div>';
+      '<div id="homeCompanions"></div><div id="continueReading"></div><div id="homeCategories"></div><div id="homeBody">' + skeletons(4) + '</div>';
+    paintHomeCompanions();
     paintContinueReading();
 
     const cached = S.home.get(src);
@@ -427,6 +435,14 @@
         if (retry) retry.onclick = () => { S.home.delete(src); viewHome(); };
       }
     }
+  }
+
+  function paintHomeCompanions() {
+    const box = $('#homeCompanions');
+    if (!box || S.settings.homeMascots === false) { if (box) box.innerHTML = ''; return; }
+    box.innerHTML = '<section class="home-mascots" aria-label="Personajes de KawaiiManga"><div class="mascot-copy"><span class="mascot-eyebrow">UN RINCÓN PARA LEER</span><b>Tu próxima historia<br>te está esperando</b><small>Un momento tranquilo, una página más.</small></div><div class="mascot-stage" aria-hidden="true"><span class="mascot-spark spark-a">✦</span><span class="mascot-spark spark-b">✧</span><img class="mascot megumin" src="img/home-megumin.webp" alt="" loading="lazy" decoding="async"><img class="mascot miku" src="img/home-miku.webp" alt="" loading="lazy" decoding="async"></div></section>' + '<button class="mascot-toggle" type="button" id="hideHomeMascots">Ocultar personajes</button>' ;
+    const hide = $('#hideHomeMascots');
+    if (hide) hide.onclick = () => { S.settings.homeMascots = false; saveSettings(); paintHomeCompanions(); };
   }
 
   function paintContinueReading() {
@@ -1735,8 +1751,9 @@
     const s = S.settings;
     const adultSources = API.SOURCES.filter((x) => x.adult);
     const regularSources = API.SOURCES.filter((x) => !x.adult);
-    const accents = [['pink', '#ff6ba8'], ['violet', '#a06bff'], ['cyan', '#62c8c1'], ['sunset', '#ff9f6b']];
+    const accents = [['pink', '#d98da7'], ['violet', '#9278b7'], ['cyan', '#5d9b98'], ['sunset', '#c9825f'], ['peach', '#d79573'], ['mint', '#78a995']];
     view.innerHTML = '<div class="page-title">Ajustes</div><p class="page-sub">Personaliza tu experiencia</p>' +
+      '<div class="sec-head"><h2><span class="dot"></span>Tu estilo</h2></div><div class="set-group appearance-group"><div class="set-item"><div class="tx"><b>Ambiente de color</b><span>Elige cómo se siente la app</span></div></div><div class="theme-choices"><button class="theme-choice' + (s.theme === 'paper' ? ' active' : '') + '" data-theme-choice="paper"><i class="theme-swatch paper-swatch"></i><span>Lectura clara</span></button><button class="theme-choice' + (s.theme === 'night' ? ' active' : '') + '" data-theme-choice="night"><i class="theme-swatch night-swatch"></i><span>Noche tinta</span></button><button class="theme-choice' + (s.theme === 'plum' ? ' active' : '') + '" data-theme-choice="plum"><i class="theme-swatch plum-swatch"></i><span>Ciruela</span></button></div><div class="set-item"><div class="tx"><b>Megumin y Miku en Inicio</b><span>Compañeras ilustradas; puedes ocultarlas cuando quieras</span></div><button class="switch' + (s.homeMascots !== false ? ' on' : '') + '" id="homeMascotsSw" role="switch" aria-checked="' + (s.homeMascots !== false) + '" aria-label="Mostrar personajes en Inicio"></button></div><div class="set-item"><div class="tx"><b>Movimiento ambiental</b><span>Pequeñas animaciones decorativas, sin afectar la lectura</span></div><button class="switch' + (s.homeMotion !== false && s.reduceMotion !== true ? ' on' : '') + '" id="homeMotionSw" role="switch" aria-checked="' + (s.homeMotion !== false && s.reduceMotion !== true) + '" aria-label="Activar movimiento ambiental"></button></div></div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Fuente por defecto</h2></div>' +
       '<div class="sources" style="margin-bottom:4px">' + regularSources.map((x) =>
         '<button class="src-pill' + (x.id === s.source ? ' active' : '') + '" data-def="' + x.id + '">' +
@@ -1758,7 +1775,7 @@
       '<div class="set-item"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div>' +
       '<div class="tx"><b>Color de acento</b><span>Elige el tono de la app</span></div></div>' +
       '<div class="accents" id="accWrap">' + accents.map(([k, c]) =>
-        '<button class="acc' + (s.accent === k ? ' active' : '') + '" data-acc="' + k + '" style="background:' + c + '"></button>').join('') + '</div>' +
+        '<button class="acc' + (s.accent === k ? ' active' : '') + '" data-acc="' + k + '" aria-label="Acento ' + ({pink:'Rosa viejo',violet:'Violeta',cyan:'Verde agua',sunset:'Terracota',peach:'Durazno',mint:'Menta'})[k] + '" title="' + ({pink:'Rosa viejo',violet:'Violeta',cyan:'Verde agua',sunset:'Terracota',peach:'Durazno',mint:'Menta'})[k] + '" style="background:' + c + '"></button>').join('') + '</div>' +
       '</div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Secciones visibles</h2></div>' +
       '<div class="set-group">' +
@@ -1796,7 +1813,7 @@
       '</div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Estado de fuentes</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Probar fuente seleccionada</b><span id="providerHealthStatus" role="status" aria-live="polite">Sin probar en esta sesión</span></div><button class="chip" id="checkProviderHealth">Probar</button></div></div>' +
       '<div class="sec-head"><h2><span class="dot"></span>Biblioteca y privacidad</h2></div><div class="set-group"><div class="set-item"><div class="tx"><b>Exportar biblioteca JSON</b><span>Metadatos propios, progreso, historial y preferencias permitidas</span></div><button class="chip" id="exportLibrary">Exportar</button></div><div class="set-item"><div class="tx"><b>Importar biblioteca JSON</b><span>Validación y combinación, sin borrar datos</span></div><button class="chip" id="importLibrary">Elegir archivo</button><input id="libraryFile" type="file" accept="application/json,.json" hidden></div><div class="set-item"><div class="tx"><b>Diagnóstico manual</b><span>Estado y capacidades sanitizados</span></div><button class="chip" id="diagnosticBtn">Ver</button></div></div>' +
-      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">' + esc(window.NativeHTTP && window.NativeHTTP.appVersion ? window.NativeHTTP.appVersion() : '1.0.42') + '</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
+      '<div class="about"><b>KawaiiManga</b> <button type="button" class="version-trigger" id="appVersion">' + esc(window.NativeHTTP && window.NativeHTTP.appVersion ? window.NativeHTTP.appVersion() : '1.0.44') + '</button><br>Fuentes: ' + regularSources.map((x) => esc(x.name)).join(' · ') + ' · Anime (7 proveedores)<br>' +
       'Todo el contenido pertenece a sus respectivos autores y sitios.</div>';
 
     const versionTrigger = $('#appVersion');
@@ -1871,6 +1888,9 @@
       e.currentTarget.classList.toggle('on', S.settings.animeLite);
       toast(S.settings.animeLite ? 'Modo ligero activado' : 'Modo ligero desactivado');
     };
+    $$('[data-theme-choice]').forEach((b) => b.onclick = () => { S.settings.theme = b.dataset.themeChoice; saveSettings(); applyCategoryTabs(); $$('[data-theme-choice]').forEach((x) => x.classList.toggle('active', x === b)); toast('Ambiente actualizado'); });
+    $('#homeMascotsSw').onclick = (e) => { S.settings.homeMascots = S.settings.homeMascots === false; saveSettings(); e.currentTarget.classList.toggle('on', S.settings.homeMascots); e.currentTarget.setAttribute('aria-checked', String(S.settings.homeMascots)); toast(S.settings.homeMascots ? 'Personajes visibles en Inicio' : 'Personajes ocultos'); };
+    $('#homeMotionSw').onclick = (e) => { S.settings.homeMotion = S.settings.homeMotion === false; saveSettings(); applyCategoryTabs(); e.currentTarget.classList.toggle('on', S.settings.homeMotion && !S.settings.reduceMotion); e.currentTarget.setAttribute('aria-checked', String(S.settings.homeMotion && !S.settings.reduceMotion)); toast(S.settings.homeMotion ? 'Movimiento ambiental activado' : 'Movimiento ambiental pausado'); };
     $$('[data-acc]').forEach((b) => b.onclick = () => {
       S.settings.accent = b.dataset.acc; saveSettings(); applyAccent();
       $$('[data-acc]').forEach((x) => x.classList.toggle('active', x === b));
@@ -1893,10 +1913,12 @@
 
   function applyAccent() {
     const map = {
-      pink: ['#ff6ba8', '#a06bff', 'linear-gradient(135deg,#ff6ba8 0%,#b06bff 55%,#7a6bff 100%)'],
+      pink: ['#d98da7', '#ae92bb', 'linear-gradient(135deg,#d98da7 0%,#ae92bb 100%)'],
       violet: ['#a06bff', '#6b8bff', 'linear-gradient(135deg,#a06bff 0%,#7a6bff 55%,#5a8bff 100%)'],
       cyan: ['#62c8c1', '#6b9bff', 'linear-gradient(135deg,#62c8c1 0%,#6b9bff 55%,#7a6bff 100%)'],
-      sunset: ['#ff9f6b', '#ff6ba8', 'linear-gradient(135deg,#ff9f6b 0%,#ff6ba8 55%,#b06bff 100%)']
+      sunset: ['#c9825f', '#d98da7', 'linear-gradient(135deg,#c9825f 0%,#d98da7 100%)'],
+      peach: ['#d79573', '#c9825f', 'linear-gradient(135deg,#d79573 0%,#c9825f 100%)'],
+      mint: ['#78a995', '#5d9b98', 'linear-gradient(135deg,#78a995 0%,#5d9b98 100%)']
     };
     const a = map[S.settings.accent] || map.pink;
     document.documentElement.style.setProperty('--accent', a[0]);

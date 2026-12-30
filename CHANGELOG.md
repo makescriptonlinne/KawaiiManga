@@ -1,5 +1,12 @@
 # KawaiiManga — cambios
 
+## 1.0.44 — Renovación visual
+
+- Nueva identidad editorial cálida y tres ambientes persistentes: Lectura clara, Noche tinta y Ciruela.
+- Ajustes visuales ampliados con seis colores de acento, control para ocultar las mascotas de Inicio y opción independiente para pausar su movimiento.
+- Inicio incorpora arte ligero y animaciones ambientales de Megumin y la acompañante de cabello azul ya presente en la app.
+- Se conservan las preferencias de movimiento reducido, navegación, lector, proveedores y descarga; las ilustraciones usan WebP optimizado.
+
 ## 1.0.43
 
 - Rediseño visual más sobrio y editorial, con transiciones del lector más ligeras y ajustes de accesibilidad.
