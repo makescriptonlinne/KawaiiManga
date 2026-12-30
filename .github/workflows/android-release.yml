@@ -70,13 +70,16 @@ jobs:
           test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256" || { echo "Unexpected APK signing certificate: $CERT_SHA256"; exit 1; }
           cp "$APK" "KawaiiManga-${RELEASE_TAG}.apk"
           sha256sum "KawaiiManga-${RELEASE_TAG}.apk" > "KawaiiManga-${RELEASE_TAG}.apk.sha256"
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: KawaiiManga ${{ inputs.release_tag || github.ref_name }}
-          generate_release_notes: true
-          overwrite_files: true
-          files: |
-            KawaiiManga-${{ inputs.release_tag || github.ref_name }}.apk
-            KawaiiManga-${{ inputs.release_tag || github.ref_name }}.apk.sha256
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          APK_ASSET="KawaiiManga-${RELEASE_TAG}.apk"
+          CHECKSUM_ASSET="KawaiiManga-${RELEASE_TAG}.apk.sha256"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$APK_ASSET" "$CHECKSUM_ASSET" --repo "$GITHUB_REPOSITORY" --title "KawaiiManga $RELEASE_TAG" --generate-notes --target "$GITHUB_SHA"
+          fi
