@@ -789,6 +789,7 @@
   const SOURCES = [mangadex, manhwaweb, mangapill, anilist];
   const byId = (id) => SOURCES.find((s) => s.id === id) || mangadex;
   let adultAccessGuard = () => false;
+  const combinedSearchStates = new Map();
   const assertProviderAccess = (source) => {
     if (source && source.adult && !adultAccessGuard()) throw new Error('Acceso +18 desactivado. Activa Proveedores adicionales desde Ajustes antes de consultar esta fuente.');
   };
@@ -796,19 +797,40 @@
   /* búsqueda combinada: las fuentes +18 solo se consultan de forma individual */
   async function searchAll(q, _includeAdult, page) {
     const currentPage = Math.max(0, Number(page) || 0);
+    const query = String(q || '').trim();
     const list = SOURCES.filter((s) => !s.metaOnly && !s.adult);
-    const settled = await Promise.allSettled(list.map((s) => s.search(q, currentPage)));
+    let state = combinedSearchStates.get(query);
+    if (!state || currentPage === 0) {
+      state = { nextPage: Object.create(null), done: Object.create(null), lastPage: -1 };
+      combinedSearchStates.set(query, state);
+    }
+    const requests = list.map((source) => {
+      if (state.done[source.id]) return Promise.resolve({ skipped: true, items: [], hasMore: false });
+      const sourcePage = Number(state.nextPage[source.id]) || 0;
+      return Promise.resolve().then(() => source.search(query, sourcePage)).then((result) => ({ result, sourcePage }));
+    });
+    const settled = await Promise.allSettled(requests);
     const items = [];
     const sources = [];
     settled.forEach((entry, index) => {
       const source = list[index];
       if (entry.status === 'fulfilled') {
-        items.push(...(entry.value.items || []));
-        sources.push({ id: source.id, ok: true, hasMore: !!entry.value.hasMore });
+        const response = entry.value.skipped ? entry.value : entry.value.result;
+        items.push(...(response.items || []));
+        const hasMore = !!response.hasMore;
+        if (!entry.value.skipped) {
+          if (hasMore) state.nextPage[source.id] = entry.value.sourcePage + 1;
+          else state.done[source.id] = true;
+        }
+        sources.push({ id: source.id, ok: true, hasMore });
       } else {
-        sources.push({ id: source.id, ok: false, hasMore: false });
+        // Leave this provider's cursor unchanged so the next page request retries
+        // the page that failed instead of jumping over it.
+        sources.push({ id: source.id, ok: false, hasMore: true });
       }
     });
+    state.lastPage = currentPage;
+    while (combinedSearchStates.size > 8) combinedSearchStates.delete(combinedSearchStates.keys().next().value);
     return { items, hasMore: sources.some((source) => source.hasMore), sources };
   }
 

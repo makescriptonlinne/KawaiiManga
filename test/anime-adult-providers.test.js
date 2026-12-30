@@ -79,7 +79,7 @@ function fakeView() {
   await window.AnimeAPI.searchAll('query fixture');
   assert.equal(calls.some((x) => ['erome', 'pornhub', 'hentaila'].includes(x.provider)), false,
     'Las llamadas agregadas no deben consultar ningún proveedor adulto');
-  assert.equal(providers.filter((p) => p.adult).length, 3);
+  assert.deepEqual(Array.from(providers.filter((p) => p.adult), (p) => p.id).sort(), ['erome', 'hentaila', 'pornhub', 'rule34']);
 
   const hiddenView = fakeView();
   await window.KawaiiAnimeApp.render([], {}, hiddenView, { adult: false });

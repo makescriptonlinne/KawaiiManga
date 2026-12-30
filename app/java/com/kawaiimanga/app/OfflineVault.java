@@ -516,6 +516,23 @@ final class OfflineVault {
         JSONObject output = new JSONObject(); output.put("items", result); return output;
     }
 
+    JSONObject get(String idValue) throws Exception {
+        String id = safeId(idValue);
+        if (id == null) throw new SecurityException("Identificador offline no válido");
+        File dir = new File(root, id);
+        if (!dir.isDirectory()) return null;
+        synchronized (chapterLock(id)) {
+            File metadataFile = new File(dir, "metadata.enc");
+            JSONObject item = new JSONObject(new String(decryptBytes(metadataFile, 1024 * 1024), "UTF-8"));
+            int pages = item.optInt("pages", 0);
+            if (!id.equals(item.optString("id", "")) || item.optInt("formatVersion", 1) > 1 || pages < 1 || pages > MAX_PAGES) {
+                throw new IllegalStateException("Metadatos offline no válidos");
+            }
+            rememberPageMetadata(id, metadataFile, item);
+            return item;
+        }
+    }
+
     WebResourceResponse response(String idValue, int index) throws Exception {
         String id = safeId(idValue);
         if (id == null) throw new SecurityException("Identificador offline no válido");

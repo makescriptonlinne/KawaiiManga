@@ -1154,8 +1154,8 @@
     let offlineRecord = null;
     if (isOffline) {
       try {
-        const result = await offlineCall('offlineList');
-        offlineRecord = (result.items || []).find((item) => item.id === mangaId);
+        const result = await offlineCall('offlineGet', mangaId);
+        offlineRecord = result.item || null;
       } catch (error) { view.innerHTML = emptyHTML('Almacén cifrado no disponible', error.message); return; }
       if (!offlineRecord) { view.innerHTML = emptyHTML('Descarga no encontrada', 'El capítulo se eliminó o el almacén cifrado no pudo validarlo.'); return; }
       if ((API.byId(offlineRecord.source) || {}).adult && !S.settings.adult) { view.innerHTML = emptyHTML('Contenido adicional oculto', 'Activa Proveedores adicionales para mostrar esta descarga +18.'); return; }

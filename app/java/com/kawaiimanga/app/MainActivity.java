@@ -731,6 +731,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void offlineGet(String requestId, String vaultId) {
+            MainActivity.this.pool.execute(() -> {
+                JSONObject value = new JSONObject();
+                try {
+                    if (MainActivity.this.offlineVault == null) throw new IllegalStateException("Almacén cifrado no disponible");
+                    JSONObject item = MainActivity.this.offlineVault.get(vaultId);
+                    if (item == null) throw new IllegalStateException("Descarga no encontrada");
+                    value.put("ok", true); value.put("item", item);
+                } catch (Exception e) { try { value.put("ok", false); value.put("error", e.getMessage()); } catch (Exception ignored) { } }
+                offlineResolve(requestId, value);
+            });
+        }
+
+        @JavascriptInterface
         public void offlineDelete(String requestId, String vaultId) {
             MainActivity.this.pool.execute(() -> {
                 JSONObject value = new JSONObject();

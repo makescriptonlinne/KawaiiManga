@@ -26,7 +26,7 @@
     const status = $('#updateStatus');
     if (status) status.textContent = message || '';
     const button = $('#updateInstall');
-    if (button && !button.dataset.busy) button.textContent = 'Actualizar ahora';
+    if (button && !button.dataset.busy) button.textContent = 'Descargar y abrir instalador';
   }
   function render(release, asset, hash) {
     const localVersion = global.NativeHTTP.appVersion();
@@ -42,7 +42,7 @@
     const install = $('#updateInstall');
     install.disabled = !asset || !hash;
     install.title = install.disabled ? 'La release no contiene una APK con suma SHA-256 verificable.' : '';
-    install.textContent = install.disabled ? 'Descarga no verificada' : 'Actualizar ahora';
+    install.textContent = install.disabled ? 'Descarga no verificada' : 'Descargar y abrir instalador';
     banner.hidden = false;
     banner.classList.add('update-banner-visible');
   }
@@ -71,14 +71,14 @@
       if (!currentRelease || !currentRelease.asset || !currentRelease.hash) return;
       const button = $('#updateInstall');
       button.dataset.busy = '1'; button.disabled = true; button.textContent = 'Descargando y verificando…';
-      setStatus('La descarga se comprobará con SHA-256 antes de abrir el instalador.');
+      setStatus('Se comprobará SHA-256 y se abrirá el instalador Android. No se instalará sin tu confirmación.');
       global.NativeHTTP.installUpdate(currentRelease.asset.browser_download_url, currentRelease.hash);
     }
   });
   global.__kmUpdateStatus = (message) => {
     setStatus(message);
     const button = $('#updateInstall');
-    if (button) { delete button.dataset.busy; button.disabled = !(currentRelease && currentRelease.asset && currentRelease.hash); button.textContent = 'Actualizar ahora'; }
+    if (button) { delete button.dataset.busy; button.disabled = !(currentRelease && currentRelease.asset && currentRelease.hash); button.textContent = 'Descargar y abrir instalador'; }
   };
   setTimeout(check, 2400);
   global.KawaiiUpdates = { check };

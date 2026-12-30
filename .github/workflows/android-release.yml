@@ -38,19 +38,28 @@ jobs:
         env:
           SIGNING_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
+          set -euo pipefail
           test -n "$SIGNING_KEYSTORE_B64" || { echo 'Missing repository secret ANDROID_DEBUG_KEYSTORE_B64'; exit 1; }
           mkdir -p "$HOME/.android"
           printf '%s' "$SIGNING_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
+          CERT_SHA256="$(keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | awk -F': ' '/SHA256:/{gsub(":", "", $2); print tolower($2)}')"
+          EXPECTED_CERT_SHA256="ee68476d11a4b9f4855ac670e82b9080d5294565406e554c281af72b32f42885"
+          test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256" || { echo "Keystore certificate mismatch: $CERT_SHA256"; exit 1; }
+          echo "Validated app signing certificate: $CERT_SHA256"
       - name: Build debug APK with stable compatible signature
         run: ./gradlew --no-daemon assembleDebug
       - name: Verify and checksum APK
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
+          set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          APK_VERSION_NAME="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | sed -n "s/^package:.* versionName='\\([^']*\\)'.*/\\1/p")"
+          EXPECTED_VERSION_NAME="${RELEASE_TAG#v}"
+          test "$APK_VERSION_NAME" = "$EXPECTED_VERSION_NAME" || { echo "APK versionName mismatch: $APK_VERSION_NAME (tag: $EXPECTED_VERSION_NAME)"; exit 1; }
           CERT_SHA256="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2)}')"
           EXPECTED_CERT_SHA256="ee68476d11a4b9f4855ac670e82b9080d5294565406e554c281af72b32f42885"
           test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256" || { echo "Unexpected APK signing certificate: $CERT_SHA256"; exit 1; }

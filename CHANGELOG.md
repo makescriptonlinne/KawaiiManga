@@ -1,5 +1,12 @@
 # KawaiiManga — cambios
 
+## 1.0.42
+
+- El lector offline abre ahora los metadatos de un capítulo directamente, sin escanear toda la biblioteca de descargas antes de mostrar sus páginas.
+- La búsqueda combinada mantiene un cursor independiente por proveedor y reintenta la página que falló, evitando saltarse resultados al paginar.
+- El aviso de actualización explica que el APK se descarga y verifica antes de abrir el instalador; Android seguirá pidiendo confirmación.
+- Actions valida la decodificación del secreto y la huella del certificado antes de compilar o reemplazar una APK publicada.
+
 ## 1.0.41
 
 - Se activa la primera actualización distribuida por GitHub Releases; el aviso incluye el changelog, verifica SHA-256 y entrega la instalación al sistema Android.
